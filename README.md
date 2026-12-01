@@ -1,6 +1,6 @@
 # React Native Inline Text
 
-A proposed native React Native input and read-only renderer for multiline text with inline styles. The first implementation targets iOS. The API is designed for an Android implementation with the same editing semantics.
+A native React Native input and read-only renderer for multiline text with inline styles. The 0.1.0 preview targets iOS and React Native 0.88 with Fabric. The same JavaScript API is designed for a future Android implementation.
 
 ## Data ownership
 
@@ -8,81 +8,21 @@ The host app owns its document format, node identity, metadata, and undo history
 
 A host adapter projects a document region into `StyledText`, applies native edits to the host model, and projects it again for external changes such as undo. The adapter can use the changed range to retain IDs and metadata around an edit. Clipboard formats and HTML conversion belong at the boundary.
 
-## Proposed public API
+## Public API
 
-```ts
-export interface TextRange {
-  start: number;
-  end: number;
-}
-
-export interface InlineStyle {
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-  strikethrough?: boolean;
-  color?: string;
-  backgroundColor?: string;
-  fontSize?: number;
-}
-
-export type InlineStylePatch = {
-  [Key in keyof InlineStyle]?: InlineStyle[Key] | null;
-};
-
-export interface StyledText {
-  text: string;
-  styles: readonly { range: TextRange; style: InlineStyle }[];
-}
-
-export type TextEdit =
-  | { kind: 'replace'; range: TextRange; inserted: StyledText }
-  | { kind: 'style'; range: TextRange; patch: InlineStylePatch };
-
-export interface TextChange {
-  edit: TextEdit;
-  selection: TextRange;
-}
-
-type StyleValue<T> =
-  | { kind: 'uniform'; value: T | null }
-  | { kind: 'mixed' };
-
-export interface TextSelectionState {
-  selection: TextRange;
-  styles: { [Key in keyof InlineStyle]-?: StyleValue<NonNullable<InlineStyle[Key]>> };
-}
-
-export interface RichTextInputProps {
-  initialContent?: StyledText;
-  defaultStyle?: InlineStyle;
-  onChange?(change: TextChange): void;
-  onSelectionStateChange?(state: TextSelectionState): void;
-}
-
-export interface RichTextInputHandle {
-  focus(): void;
-  blur(): void;
-  setSelection(selection: TextRange): void;
-  applyStyle(patch: InlineStylePatch, selection?: TextRange): void;
-  replaceContent(content: StyledText, selection: TextRange): void;
-}
-
-export interface RichTextProps {
-  content: StyledText;
-  defaultStyle?: InlineStyle;
-}
-```
+- `RichTextInput` takes initial content and reports `TextChange` operations and selection styles. Its ref exposes `focus`, `blur`, `setSelection`, `applyStyle`, and `replaceContent`.
+- `RichText` renders a `StyledText` value. Both views size to the content by default and accept React Native view styles.
+- [Type definitions](src/types.ts) and [example app](example/App.tsx).
 
 ### Editing semantics
 
 - Ranges are half-open UTF-16 offsets. The string in `StyledText` holds the full text, including line breaks. Style ranges are sorted and non-overlapping. Each range can carry several styles.
-- Unspecified inline styles inherit the default style. Colors use sRGB hex values in `#RRGGBB` or `#RRGGBBAA` form. Font size uses the same units as React Native's `fontSize`.
+- Unspecified inline styles inherit the default style. Colors use sRGB hex values in `#RRGGBB` or `#RRGGBBAA` form. Font size uses logical units (points on iOS).
 - An omitted patch field leaves that style unchanged. `null` removes the inline override and restores inheritance. `false` is an explicit override for a boolean style.
 - `applyStyle` uses the current selection by default. An explicit range also becomes the current selection. A non-empty range changes the style of existing text and emits a style edit when those styles change. An empty range updates typing styles and reports selection state. The selection state carries effective values for a toolbar, including mixed styles.
 - A replace edit describes the range in the previous committed text and the inserted text with its styles. The inserted style ranges are relative to the inserted string. The event's selection refers to the resulting text.
 - `replaceContent` applies text and selection together for host-originated updates such as undo. It can update selection state and is silent on the content-change channel. Content change events describe edits for the host to apply to its document.
-- The native input keeps temporary IME composition in its live buffer. Text change events describe committed edits. The read-only renderer takes the same `StyledText` projection.
+- The native input keeps temporary IME composition in its live buffer. Text change events describe committed edits. Clipboard paste imports plain text with the active typing style. The read-only renderer takes the same `StyledText` projection.
 
 ## Platform mapping
 
@@ -94,6 +34,21 @@ export interface RichTextProps {
 
 The typed JavaScript API wraps a private Fabric component spec. Compound commands can carry an encoded payload through the native bridge while callers use typed objects.
 
-The first device checks should cover mixed font sizes, semi-transparent backgrounds across line wraps, formatting at a caret and across a selection, deleting all text and continuing to type, and IME composition. Android uses the same behavior checks when its implementation begins.
+## Run the example on iOS
+
+From a checkout with Xcode and the React Native iOS toolchain installed:
+
+```sh
+library_dir="$PWD"
+archive=$(npm pack --silent)
+cd ..
+npx --yes @react-native-community/cli@20.2.0 init InlineTextDemo --version 0.88.0 --skip-install
+cd InlineTextDemo
+npm install "$library_dir/$archive"
+cp "$library_dir/example/App.tsx" App.tsx
+npm run ios
+```
+
+The example applies editing events to its own model and renders that model in the preview. Try selecting all, applying a style, typing with a collapsed selection, and resetting the content.
 
 [React Native Fabric commands](https://reactnative.dev/docs/the-new-architecture/fabric-component-native-commands) · [Android spans](https://developer.android.com/develop/ui/views/text-and-emoji/spans) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)

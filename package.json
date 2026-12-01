@@ -1,0 +1,31 @@
+{
+  "name": "react-native-inline-text",
+  "version": "0.1.0",
+  "description": "Native inline rich-text editing and rendering for React Native",
+  "repository": "github:huangbinjie/react-native-inline-text",
+  "main": "src/index.tsx",
+  "types": "src/index.tsx",
+  "files": ["src", "ios", "ReactNativeInlineText.podspec"],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "react": "^19.3.0",
+    "react-native": "^0.88.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "typescript": "~5.9.3"
+  },
+  "codegenConfig": {
+    "name": "InlineTextSpec",
+    "type": "components",
+    "jsSrcsDir": "src",
+    "ios": {
+      "componentProvider": {
+        "RNITTextInput": "RNITTextInputComponentView",
+        "RNITText": "RNITTextComponentView"
+      }
+    }
+  }
+}

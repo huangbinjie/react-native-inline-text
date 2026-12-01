@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "paths": { "react-native-inline-text": ["./src/index.tsx"] },
+    "strict": true,
+    "skipLibCheck": true
+  },
+  "include": ["src", "example"]
+}
