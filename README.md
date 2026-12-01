@@ -18,6 +18,7 @@ A host adapter projects a document region into `StyledText`, applies native edit
 
 - Ranges are half-open UTF-16 offsets. The string in `StyledText` holds the full text, including line breaks. Style ranges are sorted and non-overlapping. Each range can carry several styles.
 - Unspecified inline styles inherit the default style. Colors use sRGB hex values in `#RRGGBB` or `#RRGGBBAA` form. Font size uses logical units (points on iOS).
+- Inline backgrounds follow the covered text on each visual line. Empty lines and unused line width stay clear.
 - An omitted patch field leaves that style unchanged. `null` removes the inline override and restores inheritance. `false` is an explicit override for a boolean style.
 - `applyStyle` uses the current selection by default. An explicit range also becomes the current selection. A non-empty range changes the style of existing text and emits a style edit when those styles change. An empty range updates typing styles and reports selection state. The selection state carries effective values for a toolbar, including mixed styles.
 - A replace edit describes the range in the previous committed text and the inserted text with its styles. The inserted style ranges are relative to the inserted string. The event's selection refers to the resulting text.

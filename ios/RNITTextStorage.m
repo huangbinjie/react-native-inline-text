@@ -1,6 +1,7 @@
 #import "RNITTextStorage.h"
 
 NSString *const RNITStyleAttribute = @"RNITInlineStyle";
+NSString *const RNITBackgroundAttribute = @"RNITInlineBackground";
 
 NSDictionary *RNITDecodeObject(NSString *json) {
   if (json.length == 0) return nil;
@@ -122,7 +123,7 @@ NSDictionary *RNITAttributes(NSDictionary *defaults, NSDictionary *style) {
     NSForegroundColorAttributeName: resolved[@"color"] ? RNITColor(resolved[@"color"]) : UIColor.labelColor,
     RNITStyleAttribute: style
   } mutableCopy];
-  if (resolved[@"backgroundColor"]) attributes[NSBackgroundColorAttributeName] = RNITColor(resolved[@"backgroundColor"]);
+  if (resolved[@"backgroundColor"]) attributes[RNITBackgroundAttribute] = RNITColor(resolved[@"backgroundColor"]);
   if ([resolved[@"underline"] boolValue]) attributes[NSUnderlineStyleAttributeName] = @(NSUnderlineStyleSingle);
   if ([resolved[@"strikethrough"] boolValue]) attributes[NSStrikethroughStyleAttributeName] = @(NSUnderlineStyleSingle);
   return attributes;
@@ -134,18 +135,7 @@ NSDictionary *RNITStyleAtIndex(NSAttributedString *text, NSUInteger index) {
 }
 
 void RNITSetStyle(NSMutableAttributedString *text, NSRange range, NSDictionary *defaults, NSDictionary *style) {
-  NSDictionary *attributes = RNITAttributes(defaults, style);
-  [text setAttributes:attributes range:range];
-  if (!attributes[NSBackgroundColorAttributeName]) return;
-
-  NSCharacterSet *lineBreaks = NSCharacterSet.newlineCharacterSet;
-  NSUInteger end = NSMaxRange(range);
-  for (NSUInteger start = range.location; start < end;) {
-    NSRange lineBreak = [text.string rangeOfCharacterFromSet:lineBreaks options:0 range:NSMakeRange(start, end - start)];
-    if (lineBreak.location == NSNotFound) break;
-    [text removeAttribute:NSBackgroundColorAttributeName range:lineBreak];
-    start = NSMaxRange(lineBreak);
-  }
+  [text setAttributes:RNITAttributes(defaults, style) range:range];
 }
 
 NSAttributedString *RNITDecodeText(NSString *json, NSDictionary *defaults) {

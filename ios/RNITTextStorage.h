@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 
 FOUNDATION_EXPORT NSString *const RNITStyleAttribute;
+FOUNDATION_EXPORT NSString *const RNITBackgroundAttribute;
 
 FOUNDATION_EXPORT NSDictionary *RNITDecodeObject(NSString *json);
 FOUNDATION_EXPORT NSString *RNITEncodeObject(NSDictionary *object);

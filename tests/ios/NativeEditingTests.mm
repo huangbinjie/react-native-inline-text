@@ -1,6 +1,7 @@
 #import "FabricTestShim.h"
 #import "RNITTextStorage.h"
 #import "RNITTextView.h"
+#include <vector>
 
 using namespace facebook::react;
 
@@ -8,6 +9,7 @@ extern Class<RCTComponentViewProtocol> RNITTextInputCls(void);
 
 @interface RCTViewComponentView (InputCommands)
 - (void)setSelection:(NSInteger)start end:(NSInteger)end;
+- (void)applyStyle:(NSString *)payload;
 - (void)replaceContent:(NSString *)payload start:(NSInteger)start end:(NSInteger)end;
 @end
 
@@ -99,6 +101,82 @@ static void TestSelectionStyles(void) {
                       "inherited true and explicit false stay mixed");
 }
 
+static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger first, NSUInteger second,
+                                  NSUInteger blank, const char *paintedLabel, const char *boundsLabel,
+                                  UIView *selectionHost = nil) {
+  const size_t width = 104;
+  const size_t height = 120;
+  RNITTextView *view = [[RNITTextView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
+  view.scrollEnabled = NO;
+  NSDictionary *defaults = RNITDefaultStyle(@{@"fontSize": @24});
+  NSDictionary *content = Content(text, @[Span(start, text.length, @{@"backgroundColor": @"#FF000080"})]);
+  view.attributedText = RNITDecodeText(RNITEncodeObject(content), defaults);
+  [view layoutIfNeeded];
+
+  NSLayoutManager *layout = view.layoutManager;
+  NSTextContainer *container = view.textContainer;
+  [layout ensureLayoutForTextContainer:container];
+  std::vector<uint8_t> pixels(width * height * 4);
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef context = CGBitmapContextCreate(pixels.data(), width, height, 8, width * 4, space,
+                                               kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+  CGColorSpaceRelease(space);
+  CGContextTranslateCTM(context, 0, height);
+  CGContextScaleCTM(context, 1, -1);
+  auto draw = [&] {
+    CGContextSetRGBFillColor(context, 1, 1, 1, 1);
+    CGContextFillRect(context, CGRectMake(0, 0, width, height));
+    UIGraphicsPushContext(context);
+    [layout drawBackgroundForGlyphRange:[layout glyphRangeForTextContainer:container] atPoint:CGPointZero];
+    UIGraphicsPopContext();
+  };
+  draw();
+
+  auto glyphCenter = [&](NSUInteger index) {
+    NSRange glyph = [layout glyphRangeForCharacterRange:NSMakeRange(index, 1) actualCharacterRange:NULL];
+    CGRect bounds = [layout boundingRectForGlyphRange:glyph inTextContainer:container];
+    CGRect line = [layout lineFragmentRectForGlyphAtIndex:glyph.location effectiveRange:NULL];
+    return CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(line));
+  };
+  auto channelAt = [&](CGPoint point, size_t channel) {
+    return pixels[((size_t)point.y * width + (size_t)point.x) * 4 + channel];
+  };
+  CGPoint firstGlyph = glyphCenter(first);
+  CGPoint secondGlyph = glyphCenter(second);
+  uint8_t firstGreen = channelAt(firstGlyph, 1);
+  uint8_t secondGreen = channelAt(secondGlyph, 1);
+  Check(firstGlyph.y < secondGlyph.y && firstGreen >= 110 && firstGreen <= 145 &&
+        secondGreen >= 110 && secondGreen <= 145, paintedLabel);
+
+  BOOL clearBounds = channelAt(CGPointMake(width - 4, firstGlyph.y), 1) == 255 &&
+                     channelAt(CGPointMake(width - 4, secondGlyph.y), 1) == 255;
+  if (start > 0) clearBounds = clearBounds && channelAt(glyphCenter(0), 1) == 255;
+  if (blank != NSNotFound) {
+    clearBounds = clearBounds && channelAt(CGPointMake(4, glyphCenter(blank).y), 1) == 255;
+  }
+  Check(clearBounds, boundsLabel);
+
+  if (selectionHost) {
+    [selectionHost addSubview:view];
+    [view becomeFirstResponder];
+    view.tintColor = UIColor.blueColor;
+    NSDictionary *opaque = Content(text, @[Span(start, text.length, @{@"backgroundColor": @"#FF0000"})]);
+    view.attributedText = RNITDecodeText(RNITEncodeObject(opaque), defaults);
+    view.selectedRange = NSMakeRange(start, text.length - start);
+    draw();
+    Check(view.isFirstResponder && channelAt(firstGlyph, 2) > 60 && channelAt(secondGlyph, 2) > 60,
+          "selection tint is visible over an opaque highlight on both lines");
+    view.selectedRange = NSMakeRange(start, 0);
+    draw();
+    Check(channelAt(firstGlyph, 2) == 0 && channelAt(secondGlyph, 2) == 0,
+          "clearing selection restores the original wrapped background");
+    Check([Snapshot(view) isEqual:opaque], "drawing and selection preserve the logical background span");
+    [view resignFirstResponder];
+    [view removeFromSuperview];
+  }
+  CGContextRelease(context);
+}
+
 @interface InlineTextTests : UIResponder <UIApplicationDelegate>
 @property (nonatomic, strong) UIWindow *window;
 @property (nonatomic, strong) RCTViewComponentView *component;
@@ -115,6 +193,64 @@ static void TestSelectionStyles(void) {
   RNITTextView *input = (RNITTextView *)self.component.contentView;
   [input becomeFirstResponder];
   return input;
+}
+
+- (void)testFontSizeAcrossWhitespace {
+  NSArray *neighbors = @[Span(0, 1, @{@"fontSize": @14}), Span(2, 3, @{@"fontSize": @14})];
+  for (NSString *whitespace in @[@" ", @"\u00A0", @"\t"]) {
+    NSString *text = [NSString stringWithFormat:@"A%@B", whitespace];
+    NSDictionary *initial = Content(text, neighbors);
+    RNITTextView *input = [self mount:initial];
+    NSDictionary *setSize = @{@"fontSize": @24};
+    [self.component applyStyle:RNITEncodeObject(@{@"selection": Range(1, 2), @"patch": setSize})];
+    NSDictionary *resized = Content(text, @[neighbors[0], Span(1, 2, setSize), neighbors[1]]);
+    UIFont *font = [input.textStorage attribute:NSFontAttributeName atIndex:1 effectiveRange:NULL];
+    NSDictionary *edit = self.component.documentEvents.firstObject[@"edit"];
+    NSString *resizeLabel = [NSString stringWithFormat:@"font size stays on whitespace U+%04X", [whitespace characterAtIndex:0]];
+    Check([Snapshot(input) isEqual:resized] && font.pointSize == 24 &&
+          [edit isEqual:@{@"kind": @"style", @"range": Range(1, 2), @"patch": setSize}], resizeLabel.UTF8String);
+
+    NSDictionary *clearSize = @{@"fontSize": NSNull.null};
+    [self.component applyStyle:RNITEncodeObject(@{@"patch": clearSize})];
+    font = [input.textStorage attribute:NSFontAttributeName atIndex:1 effectiveRange:NULL];
+    NSString *clearLabel = [NSString stringWithFormat:@"clearing U+%04X size restores the default", [whitespace characterAtIndex:0]];
+    Check([Snapshot(input) isEqual:initial] && font.pointSize == 16, clearLabel.UTF8String);
+  }
+}
+
+- (void)testCaretColor {
+  NSDictionary *red = @{@"color": @"#FF0000"};
+  NSDictionary *blue = @{@"color": @"#0000FF"};
+  NSDictionary *initial = Content(@"AB", @[Span(0, 1, red)]);
+  RNITTextView *input = [self mount:initial];
+  [self.component setSelection:2 end:2];
+  [self.component applyStyle:RNITEncodeObject(@{@"patch": blue})];
+  Check(self.component.documentEvents.count == 0 && [Snapshot(input) isEqual:initial],
+        "caret color leaves existing text and its event history intact");
+  [input insertText:@"x"];
+  AfterInput(^{
+    NSDictionary *edit = self.component.documentEvents.lastObject[@"edit"];
+    NSDictionary *typed = Content(@"ABx", @[Span(0, 1, red), Span(2, 3, blue)]);
+    Check([edit[@"inserted"] isEqual:Content(@"x", @[Span(0, 1, blue)])] && [Snapshot(input) isEqual:typed],
+          "caret color applies only to the text typed there");
+
+    [self.component setSelection:0 end:0];
+    [input insertText:@"y"];
+    AfterInput(^{
+      NSDictionary *moved = self.component.documentEvents.lastObject[@"edit"];
+      Check([moved[@"inserted"] isEqual:Content(@"y", @[Span(0, 1, red)])],
+            "moving the caret picks up the new position's color");
+
+      [self.component applyStyle:RNITEncodeObject(@{@"patch": @{@"color": NSNull.null}})];
+      [input insertText:@"z"];
+      AfterInput(^{
+        NSDictionary *cleared = self.component.documentEvents.lastObject[@"edit"];
+        Check([cleared[@"inserted"] isEqual:Content(@"z", @[])],
+              "clearing the caret color restores inherited color on new text");
+        [self testMarkedInsertion];
+      });
+    });
+  });
 }
 
 - (void)testMarkedInsertion {
@@ -268,7 +404,18 @@ static void TestSelectionStyles(void) {
   [self.window makeKeyAndVisible];
   report = NSMutableString.string;
   TestSelectionStyles();
-  [self testMarkedInsertion];
+  TestRenderedHighlight(@"X WIDE short", 2, 3, 8, NSNotFound,
+                        "automatic wraps paint translucent highlight on both lines",
+                        "automatic wraps leave unstyled text and unused line width clear",
+                        self.window.rootViewController.view);
+  TestRenderedHighlight(@"A\n\nB", 0, 0, 3, 2,
+                        "explicit line breaks paint translucent highlight on both text lines",
+                        "explicit line breaks leave blank lines and unused line width clear");
+  TestRenderedHighlight(@"A\u2028\u2028B", 0, 0, 3, 2,
+                        "Unicode line separators still highlight the text on both sides",
+                        "Unicode line separators leave the blank line clear");
+  [self testFontSizeAcrossWhitespace];
+  [self testCaretColor];
   return YES;
 }
 @end

@@ -1,4 +1,5 @@
 #import "RNITTextView.h"
+#import "RNITTextStorage.h"
 
 @interface RNITLayoutManager : NSLayoutManager
 @property (nonatomic, weak) UITextView *textView;
@@ -9,22 +10,44 @@
 - (void)drawBackgroundForGlyphRange:(NSRange)glyphs atPoint:(CGPoint)origin {
   [super drawBackgroundForGlyphRange:glyphs atPoint:origin];
   UITextView *view = self.textView;
-  if (!view.isFirstResponder || view.selectedRange.length == 0) return;
-
   NSRange visible = [self characterRangeForGlyphRange:glyphs actualGlyphRange:NULL];
-  NSRange selection = NSIntersectionRange(visible, view.selectedRange);
-  UIColor *overlay = [view.tintColor colorWithAlphaComponent:0.32];
-  [overlay setFill];
-  [self.textStorage enumerateAttribute:NSBackgroundColorAttributeName inRange:selection options:0
-                            usingBlock:^(UIColor *background, NSRange span, BOOL *stop) {
-    if (!background) return;
-    NSRange selectedGlyphs = [self glyphRangeForCharacterRange:span actualCharacterRange:NULL];
-    [self enumerateEnclosingRectsForGlyphRange:selectedGlyphs
-                       withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
-                                inTextContainer:view.textContainer
-                                     usingBlock:^(CGRect rect, BOOL *stopDrawing) {
-      UIRectFillUsingBlendMode(CGRectOffset(rect, origin.x, origin.y), kCGBlendModeNormal);
+  NSRange selection = view.isFirstResponder ? view.selectedRange : NSMakeRange(0, 0);
+  NSString *text = self.textStorage.string;
+  NSCharacterSet *newlines = NSCharacterSet.newlineCharacterSet;
+  // TextKit's built-in multiline background can extend to the container edge.
+  [self.textStorage enumerateAttribute:RNITBackgroundAttribute inRange:visible options:0
+                            usingBlock:^(UIColor *color, NSRange span, BOOL *stop) {
+    if (!color) return;
+    NSRange spanGlyphs = [self glyphRangeForCharacterRange:span actualCharacterRange:NULL];
+    [self enumerateLineFragmentsForGlyphRange:spanGlyphs
+                                   usingBlock:^(CGRect rect, CGRect usedRect, NSTextContainer *container,
+                                                NSRange lineGlyphs, BOOL *stopLine) {
+      NSRange line = [self characterRangeForGlyphRange:lineGlyphs actualGlyphRange:NULL];
+      NSRange covered = NSIntersectionRange(span, line);
+      while (covered.length && [newlines characterIsMember:[text characterAtIndex:NSMaxRange(covered) - 1]]) {
+        covered.length--;
+      }
+      if (!covered.length) return;
+      [self fillHighlight:covered color:color inContainer:container origin:origin];
+
+      NSRange selected = NSIntersectionRange(covered, selection);
+      if (selected.length) {
+        [self fillHighlight:selected color:[view.tintColor colorWithAlphaComponent:0.32]
+                inContainer:container origin:origin];
+      }
     }];
+  }];
+}
+
+- (void)fillHighlight:(NSRange)range color:(UIColor *)color
+          inContainer:(NSTextContainer *)container origin:(CGPoint)origin {
+  [color setFill];
+  NSRange glyphs = [self glyphRangeForCharacterRange:range actualCharacterRange:NULL];
+  [self enumerateEnclosingRectsForGlyphRange:glyphs
+                     withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
+                              inTextContainer:container
+                                   usingBlock:^(CGRect rect, BOOL *stop) {
+    UIRectFillUsingBlendMode(CGRectOffset(rect, origin.x, origin.y), kCGBlendModeNormal);
   }];
 }
 
