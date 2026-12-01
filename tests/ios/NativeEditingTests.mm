@@ -36,11 +36,12 @@ extern Class<RCTComponentViewProtocol> RNITTextInputCls(void);
 
 static int checks;
 static int failures;
+static NSMutableString *report;
 
 static void Check(BOOL passed, const char *name) {
   ++checks;
   failures += !passed;
-  printf("%s %s\n", passed ? "PASS" : "FAIL", name);
+  [report appendFormat:@"%s %s\n", passed ? "PASS" : "FAIL", name];
 }
 
 static void AfterInput(dispatch_block_t block) {
@@ -253,8 +254,9 @@ static void TestSelectionStyles(void) {
       Check(updated.count == 4 && [updated.lastObject[@"content"] isEqual:final] &&
             [Snapshot(input) isEqual:final] && !input.markedTextRange,
             "reset discards active composition without committing it");
-      printf("RESULT %d failures in %d checks\n", failures, checks);
-      fflush(stdout);
+      [report appendFormat:@"RESULT %d failures in %d checks\n", failures, checks];
+      NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/test-results.txt"];
+      [report writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:NULL];
       exit(failures ? EXIT_FAILURE : EXIT_SUCCESS);
     });
   });
@@ -264,6 +266,7 @@ static void TestSelectionStyles(void) {
   self.window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
   self.window.rootViewController = [UIViewController new];
   [self.window makeKeyAndVisible];
+  report = NSMutableString.string;
   TestSelectionStyles();
   [self testMarkedInsertion];
   return YES;

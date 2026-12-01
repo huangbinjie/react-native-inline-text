@@ -38,8 +38,17 @@ xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios15.1-simulator" 
   -o "$app/InlineTextTests"
 codesign -s - "$app"
 xcrun simctl install "$simulator" "$app"
-xcrun simctl launch --console-pty "$simulator" "$bundle_id" > "$test_dir/output" 2>&1 || true
-if ! grep -E '^(PASS |FAIL |RESULT )' "$test_dir/output"; then
-  cat "$test_dir/output"
+xcrun simctl launch "$simulator" "$bundle_id"
+data_dir=$(xcrun simctl get_app_container "$simulator" "$bundle_id" data)
+report="$data_dir/Documents/test-results.txt"
+for attempt in {1..60}; do
+  if [[ -f "$report" ]]; then break; fi
+  sleep 1
+done
+if [[ ! -f "$report" ]]; then
+  echo "The test app did not produce a result within 60 seconds." >&2
+  xcrun simctl spawn "$simulator" log show --last 2m --predicate 'process == "InlineTextTests"' >&2 || true
+  exit 1
 fi
-grep -q '^RESULT 0 failures' "$test_dir/output"
+cat "$report"
+grep -q '^RESULT 0 failures' "$report"
