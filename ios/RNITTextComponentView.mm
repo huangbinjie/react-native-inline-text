@@ -51,7 +51,7 @@ using namespace facebook::react;
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   const auto &previous = static_cast<const RNITTextProps &>(*_props);
   const auto &next = static_cast<const RNITTextProps &>(*props);
-  if (previous.content != next.content || previous.defaultTextStyle != next.defaultTextStyle) {
+  if (!oldProps || previous.content != next.content || previous.defaultTextStyle != next.defaultTextStyle) {
     NSString *json = [NSString stringWithUTF8String:next.defaultTextStyle.c_str()];
     NSDictionary *defaults = RNITDefaultStyle(RNITDecodeStyle(RNITDecodeObject(json), NO));
     NSString *content = [NSString stringWithUTF8String:next.content.c_str()];
