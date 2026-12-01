@@ -86,7 +86,6 @@ export default function App() {
         }} />
         <Button title="Reset" onPress={() => {
           input.current?.replaceContent(initial, { start: 0, end: 0 });
-          setPreview(initial);
         }} />
       </View>
       <RichTextInput
@@ -95,6 +94,7 @@ export default function App() {
         initialContent={initial}
         defaultStyle={defaultStyle}
         onChange={({ edit }) => setPreview(content => applyEdit(content, edit))}
+        onContentReplace={({ content }) => setPreview(content)}
         onSelectionStateChange={setSelection}
         style={styles.input}
       />

@@ -93,9 +93,13 @@ NSDictionary *RNITDefaultStyle(NSDictionary *style) {
       @{@"fontSize": @16, @"bold": @NO, @"italic": @NO, @"underline": @NO, @"strikethrough": @NO}, style);
 }
 
+static uint32_t RNITColorRGBA(NSString *hex) {
+  uint32_t color = (uint32_t)strtoul(hex.UTF8String + 1, NULL, 16);
+  return hex.length == 7 ? (color << 8) | 0xFF : color;
+}
+
 static UIColor *RNITColor(NSString *hex) {
-  unsigned long color = strtoul(hex.UTF8String + 1, NULL, 16);
-  if (hex.length == 7) color = (color << 8) | 0xFF;
+  uint32_t color = RNITColorRGBA(hex);
   return [UIColor colorWithRed:((color >> 24) & 255) / 255.0
                          green:((color >> 16) & 255) / 255.0
                           blue:((color >> 8) & 255) / 255.0
@@ -192,7 +196,11 @@ NSDictionary *RNITSelectionState(NSAttributedString *text, NSRange selection, NS
       for (NSString *key in keys) {
         id first = state[key][@"value"];
         id value = style[key] ?: defaults[key] ?: NSNull.null;
-        if (first && ![first isEqual:value]) state[key] = @{@"kind": @"mixed"};
+        if (!first || [first isEqual:value]) continue;
+        BOOL isColor = [key isEqualToString:@"color"] || [key isEqualToString:@"backgroundColor"];
+        if (isColor && first != NSNull.null && value != NSNull.null &&
+            RNITColorRGBA(first) == RNITColorRGBA(value)) continue;
+        state[key] = @{@"kind": @"mixed"};
       }
     }];
   }

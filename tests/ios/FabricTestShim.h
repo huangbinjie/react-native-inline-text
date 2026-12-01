@@ -1,0 +1,47 @@
+#pragma once
+
+#import <UIKit/UIKit.h>
+#include <functional>
+#include <memory>
+#include <string>
+
+// Only the Fabric surface touched by RNITTextInputComponentView.
+namespace facebook {
+namespace react {
+using ComponentDescriptorProvider = int;
+template <typename T> int concreteComponentDescriptorProvider() { return 0; }
+struct RNITTextInputComponentDescriptor {};
+struct Props { using Shared = std::shared_ptr<const Props>; };
+struct RNITTextInputProps : Props { std::string defaultTextStyle, initialContent; };
+struct LayoutMetrics { struct { float top, bottom; } contentInsets; };
+struct RNITTextInputEventEmitter {
+  struct Payload { std::string payload; };
+  struct Height { float height; };
+  std::function<void(const std::string &)> capture;
+  void onDocumentChange(Payload event) const { capture(event.payload); }
+  void onSelectionState(Payload) const {}
+  void onContentHeight(Height) const {}
+};
+}
+}
+
+@protocol RCTComponentViewProtocol <NSObject>
+@end
+
+@protocol RCTRNITTextInputViewProtocol <NSObject>
+@end
+
+@interface RCTViewComponentView : UIView <RCTComponentViewProtocol> {
+@protected
+  facebook::react::Props::Shared _props;
+  std::shared_ptr<const facebook::react::RNITTextInputEventEmitter> _eventEmitter;
+}
+@property (nonatomic, strong) UIView *contentView;
+@property (nonatomic, readonly) NSArray<NSDictionary *> *documentEvents;
+- (void)updateProps:(facebook::react::Props::Shared const &)props oldProps:(facebook::react::Props::Shared const &)oldProps;
+- (void)updateLayoutMetrics:(facebook::react::LayoutMetrics const &)layoutMetrics
+           oldLayoutMetrics:(facebook::react::LayoutMetrics const &)oldLayoutMetrics;
+- (void)prepareForRecycle;
+@end
+
+static inline void RCTRNITTextInputHandleCommand(id view, NSString const *command, NSArray const *args) {}

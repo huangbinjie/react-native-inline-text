@@ -21,8 +21,9 @@ A host adapter projects a document region into `StyledText`, applies native edit
 - An omitted patch field leaves that style unchanged. `null` removes the inline override and restores inheritance. `false` is an explicit override for a boolean style.
 - `applyStyle` uses the current selection by default. An explicit range also becomes the current selection. A non-empty range changes the style of existing text and emits a style edit when those styles change. An empty range updates typing styles and reports selection state. The selection state carries effective values for a toolbar, including mixed styles.
 - A replace edit describes the range in the previous committed text and the inserted text with its styles. The inserted style ranges are relative to the inserted string. The event's selection refers to the resulting text.
-- `replaceContent` applies text and selection together for host-originated updates such as undo. It can update selection state and is silent on the content-change channel. Content change events describe edits for the host to apply to its document.
+- `replaceContent` applies text and selection together for host-originated updates such as undo. On success, `onContentReplace` reports the applied content and selection after earlier `onChange` edits and before later ones. Hosts that mirror the input should update their document in `onContentReplace`. The replacement does not emit an `onChange` edit.
 - The native input keeps temporary IME composition in its live buffer. Text change events describe committed edits. Clipboard paste imports plain text with the active typing style. The read-only renderer takes the same `StyledText` projection.
+- UIKit undo and redo for text input emit replace edits with the restored styles. `replaceContent` discards any active composition and clears the input's UIKit undo history.
 
 ## Platform mapping
 
@@ -50,5 +51,9 @@ npm run ios
 ```
 
 The example applies editing events to its own model and renders that model in the preview. Try selecting all, applying a style, typing with a collapsed selection, and resetting the content.
+
+## Run the iOS regression tests
+
+With Xcode installed and an iOS simulator booted, run `pnpm test:ios` from a checkout. The tests compile the native input and text storage, exercise UIKit editing, and capture the payloads passed to Fabric through a test emitter. The test app is removed after the run.
 
 [React Native Fabric commands](https://reactnative.dev/docs/the-new-architecture/fabric-component-native-commands) · [Android spans](https://developer.android.com/develop/ui/views/text-and-emoji/spans) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)

@@ -33,6 +33,11 @@ export interface TextChange {
   selection: TextRange;
 }
 
+export interface TextContentReplacement {
+  content: StyledText;
+  selection: TextRange;
+}
+
 type StyleValue<T> =
   | { kind: 'uniform'; value: T | null }
   | { kind: 'mixed' };
@@ -46,6 +51,7 @@ export interface RichTextInputProps extends ViewProps {
   initialContent?: StyledText;
   defaultStyle?: InlineStyle;
   onChange?(change: TextChange): void;
+  onContentReplace?(replacement: TextContentReplacement): void;
   onSelectionStateChange?(state: TextSelectionState): void;
 }
 

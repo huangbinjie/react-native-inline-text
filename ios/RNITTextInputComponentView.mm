@@ -9,30 +9,6 @@
 
 using namespace facebook::react;
 
-// UIKit can commit several composing edits as one change. Find its net
-// replacement in UTF-16, keeping surrogate pairs intact.
-static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hint, NSUInteger *insertedLength) {
-  NSUInteger shared = MIN(before.length, after.length);
-  NSUInteger prefixLimit = hint.location == NSNotFound ? shared : MIN(shared, hint.location);
-  NSUInteger start = 0;
-  while (start < prefixLimit && [before characterAtIndex:start] == [after characterAtIndex:start]) ++start;
-  if (start && ((start < before.length && CFStringIsSurrogateLowCharacter([before characterAtIndex:start])) ||
-                (start < after.length && CFStringIsSurrogateLowCharacter([after characterAtIndex:start])))) {
-    --start;
-  }
-
-  NSUInteger suffixLimit = shared - start;
-  if (hint.location != NSNotFound) suffixLimit = MIN(suffixLimit, before.length - NSMaxRange(hint));
-  NSUInteger suffix = 0;
-  while (suffix < suffixLimit &&
-         [before characterAtIndex:before.length - suffix - 1] == [after characterAtIndex:after.length - suffix - 1]) {
-    ++suffix;
-  }
-  if (suffix && CFStringIsSurrogateLowCharacter([before characterAtIndex:before.length - suffix])) --suffix;
-  *insertedLength = after.length - start - suffix;
-  return NSMakeRange(start, before.length - start - suffix);
-}
-
 @interface RNITTextInputComponentView : RCTViewComponentView <RCTRNITTextInputViewProtocol, UITextViewDelegate>
 @end
 
@@ -41,14 +17,14 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
   NSDictionary *_defaults;
   NSDictionary *_typingStyle;
   NSDictionary *_lastSelectionState;
-  NSString *_committedText;
-  NSString *_proposedText;
-  NSRange _proposedRange;
-  NSUInteger _proposedInsertedLength;
+  NSRange _replacedRange;
+  NSUInteger _insertedLength;
   NSRange _selection;
   BOOL _initialized;
   BOOL _updating;
   BOOL _syncScheduled;
+  BOOL _hasMultipleEdits;
+  BOOL _restoringUndo;
   BOOL _defaultStyleNeedsRefresh;
 }
 
@@ -70,10 +46,12 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
     _props = defaultProps;
     _defaults = RNITDefaultStyle(nil);
     _typingStyle = @{};
-    _committedText = @"";
+    _replacedRange = NSMakeRange(NSNotFound, 0);
     _textView = [[RNITTextView alloc] initWithFrame:CGRectZero];
     _textView.delegate = self;
     self.contentView = _textView;
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(recordTextStorageEdit:)
+                                                name:NSTextStorageWillProcessEditingNotification object:_textView.textStorage];
 
     __weak RNITTextInputComponentView *weakSelf = self;
     _textView.onCompositionEnd = ^{
@@ -131,13 +109,13 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
 - (void)installText:(NSAttributedString *)text selection:(NSRange)selection {
   _updating = YES;
   if (_textView.markedTextRange) [_textView unmarkText];
-  _proposedText = nil;
+  _replacedRange = NSMakeRange(NSNotFound, 0);
   _defaultStyleNeedsRefresh = NO;
-  _committedText = text.string;
   _textView.attributedText = text;
+  [_textView.undoManager removeAllActions];
   _textView.selectedRange = selection;
-  _selection = selection;
-  _typingStyle = [self styleForSelection:selection];
+  _selection = _textView.selectedRange;
+  _typingStyle = [self styleForSelection:_selection];
   [self updateTypingAttributes];
   [_textView setNeedsLayout];
   _updating = NO;
@@ -154,11 +132,13 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
   _textView.typingAttributes = RNITAttributes(_defaults, _typingStyle);
 }
 
-- (void)publishEdit:(NSDictionary *)edit {
+- (void)publishDocumentChange:(NSDictionary *)change {
   if (!_eventEmitter) return;
-  NSString *json = RNITEncodeObject(@{@"edit": edit, @"selection": RNITEncodeRange(_selection)});
+  NSMutableDictionary *event = [change mutableCopy];
+  event[@"selection"] = RNITEncodeRange(_selection);
+  NSString *json = RNITEncodeObject(event);
   auto emitter = std::static_pointer_cast<const RNITTextInputEventEmitter>(_eventEmitter);
-  emitter->onTextEdit({.payload = json.UTF8String});
+  emitter->onDocumentChange({.payload = json.UTF8String});
 }
 
 - (void)publishSelection {
@@ -187,49 +167,57 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
   if (_updating || _textView.markedTextRange) return;
 
   NSTextStorage *storage = _textView.textStorage;
-  NSString *current = [storage.string copy];
   NSRange selection = _textView.selectedRange;
   NSRange previousSelection = _selection;
   _selection = selection;
 
-  BOOL matchesProposal = [_proposedText isEqualToString:current];
-  if (![_committedText isEqualToString:current] || (matchesProposal && _proposedRange.length)) {
-    // Prefer the original UIKit range. A diff alone cannot distinguish deleting
-    // the first of two equal characters from deleting the second.
-    NSUInteger insertedLength = _proposedInsertedLength;
-    NSRange hint = _proposedText ? _proposedRange : NSMakeRange(NSNotFound, 0);
-    NSRange replaced = matchesProposal ? hint : RNITFindReplacement(_committedText, current, hint, &insertedLength);
-    NSRange insertion = NSMakeRange(replaced.location, insertedLength);
+  if (_replacedRange.location != NSNotFound) {
+    NSRange insertion = NSMakeRange(_replacedRange.location, _insertedLength);
     _updating = YES;
-    if (insertedLength) {
+    if (_restoringUndo) {
+      _typingStyle = [self styleForSelection:selection];
+    } else if (!_hasMultipleEdits && insertion.length) {
       RNITSetStyle(storage, insertion, _defaults, _typingStyle);
     }
-    _committedText = current;
     [self updateTypingAttributes];
     [_textView setNeedsLayout];
     _updating = NO;
-    [self publishEdit:@{@"kind": @"replace", @"range": RNITEncodeRange(replaced),
-                        @"inserted": RNITEncodeText(storage, insertion)}];
+    [self publishDocumentChange:@{@"edit": @{@"kind": @"replace", @"range": RNITEncodeRange(_replacedRange),
+                                             @"inserted": RNITEncodeText(storage, insertion)}}];
   } else if (!NSEqualRanges(previousSelection, selection)) {
     _typingStyle = [self styleForSelection:selection];
     [self updateTypingAttributes];
   }
-  _proposedText = nil;
+  _replacedRange = NSMakeRange(NSNotFound, 0);
   [_textView invalidateSelectionFrom:previousSelection];
   if (_defaultStyleNeedsRefresh) [self refreshDefaultStyle];
   [self publishSelection];
 }
 
-- (BOOL)textView:(UITextView *)textView shouldChangeTextInRange:(NSRange)range replacementText:(NSString *)text {
-  if (!_updating && [textView.text isEqualToString:_committedText]) {
-    _proposedText = [_committedText stringByReplacingCharactersInRange:range withString:text];
-    _proposedRange = range;
-    _proposedInsertedLength = text.length;
-  }
-  return YES;
-}
+- (void)recordTextStorageEdit:(NSNotification *)notification {
+  NSTextStorage *storage = notification.object;
+  if (_updating || !(storage.editedMask & NSTextStorageEditedCharacters)) return;
 
-- (void)textViewDidChange:(UITextView *)textView {
+  NSRange inserted = storage.editedRange;
+  NSInteger delta = storage.changeInLength;
+  NSUInteger removedLength = (NSInteger)inserted.length - delta;
+  _hasMultipleEdits = _replacedRange.location != NSNotFound;
+  if (!_hasMultipleEdits) {
+    _replacedRange = NSMakeRange(inserted.location, removedLength);
+    _insertedLength = inserted.length;
+  } else {
+    // Keep the pending span in both the original and current text. The new
+    // edit can extend it on either side, including during IME composition.
+    NSUInteger start = MIN(_replacedRange.location, inserted.location);
+    NSUInteger pendingEnd = _replacedRange.location + _insertedLength;
+    NSUInteger currentEnd = MAX(pendingEnd, inserted.location + removedLength);
+    NSUInteger originalEnd = NSMaxRange(_replacedRange) + (currentEnd - pendingEnd);
+    _replacedRange = NSMakeRange(start, originalEnd - start);
+    _insertedLength = (NSInteger)(currentEnd - start) + delta;
+  }
+  if (!_replacedRange.length && !_insertedLength) _replacedRange = NSMakeRange(NSNotFound, 0);
+  NSUndoManager *undoManager = _textView.undoManager;
+  _restoringUndo = undoManager.isUndoing || undoManager.isRedoing;
   [self scheduleSync];
 }
 
@@ -252,7 +240,7 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
 
 - (void)setSelection:(NSInteger)start end:(NSInteger)end {
   [self finishComposition];
-  NSRange target = RNITDecodeRange(@{@"start": @(start), @"end": @(end)}, _committedText);
+  NSRange target = RNITDecodeRange(@{@"start": @(start), @"end": @(end)}, _textView.textStorage.string);
   if (target.location == NSNotFound) return;
   _textView.selectedRange = target;
   [self synchronizeInput];
@@ -265,7 +253,7 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
 
   [self finishComposition];
   NSRange previous = _selection;
-  NSRange target = request[@"selection"] ? RNITDecodeRange(request[@"selection"], _committedText) : previous;
+  NSRange target = request[@"selection"] ? RNITDecodeRange(request[@"selection"], _textView.textStorage.string) : previous;
   if (target.location == NSNotFound) return;
 
   _updating = YES;
@@ -295,7 +283,9 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
   [self updateTypingAttributes];
   _updating = NO;
   [_textView invalidateSelectionFrom:previous];
-  if (changed) [self publishEdit:@{@"kind": @"style", @"range": RNITEncodeRange(target), @"patch": patch}];
+  if (changed) {
+    [self publishDocumentChange:@{@"edit": @{@"kind": @"style", @"range": RNITEncodeRange(target), @"patch": patch}}];
+  }
   [self publishSelection];
 }
 
@@ -303,7 +293,10 @@ static NSRange RNITFindReplacement(NSString *before, NSString *after, NSRange hi
   NSAttributedString *text = RNITDecodeText(payload, _defaults);
   if (!text) return;
   NSRange range = RNITDecodeRange(@{@"start": @(start), @"end": @(end)}, text.string);
-  if (range.location != NSNotFound) [self installText:text selection:range];
+  if (range.location == NSNotFound) return;
+  [self synchronizeInput];
+  [self installText:text selection:range];
+  [self publishDocumentChange:@{@"content": RNITEncodeText(text, NSMakeRange(0, text.length))}];
 }
 
 - (void)handleCommand:(NSString const *)commandName args:(NSArray const *)args {

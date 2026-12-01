@@ -3,7 +3,7 @@ import type { ElementRef, Ref } from 'react';
 
 import NativeText from './InlineTextNativeComponent';
 import NativeInput, { Commands } from './InlineTextInputNativeComponent';
-import type { RichTextInputHandle, RichTextInputProps, RichTextProps } from './types';
+import type { RichTextInputHandle, RichTextInputProps, RichTextProps, TextChange, TextContentReplacement } from './types';
 
 export type {
   InlineStyle,
@@ -13,6 +13,7 @@ export type {
   RichTextProps,
   StyledText,
   TextChange,
+  TextContentReplacement,
   TextEdit,
   TextRange,
   TextSelectionState,
@@ -23,6 +24,7 @@ export function RichTextInput({
   initialContent,
   defaultStyle,
   onChange,
+  onContentReplace,
   onSelectionStateChange,
   style,
   ...restProps
@@ -60,7 +62,14 @@ export function RichTextInput({
       style={[{ height }, style]}
       initialContent={initial}
       defaultTextStyle={JSON.stringify(defaultStyle)}
-      onTextEdit={onChange && (event => onChange(JSON.parse(event.nativeEvent.payload)))}
+      onDocumentChange={(onChange || onContentReplace) && (event => {
+        const change: TextChange | TextContentReplacement = JSON.parse(event.nativeEvent.payload);
+        if ('edit' in change) {
+          onChange?.(change);
+        } else {
+          onContentReplace?.(change);
+        }
+      })}
       onSelectionState={onSelectionStateChange && (event => {
         onSelectionStateChange(JSON.parse(event.nativeEvent.payload));
       })}
