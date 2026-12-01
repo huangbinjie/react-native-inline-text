@@ -56,4 +56,10 @@ The example applies editing events to its own model and renders that model in th
 
 With Xcode installed and an iOS simulator booted, run `pnpm test:ios` from a checkout. The tests compile the native input and text storage, exercise UIKit editing, and capture the payloads passed to Fabric through a test emitter. The test app is removed after the run.
 
+## Releases
+
+CI runs the typecheck, iOS simulator tests, and package preview on pull requests and pushes to `main`. To release, merge the version change in `package.json` to `main`, then push the matching stable tag, such as `v0.1.1`, on that commit. The release workflow runs CI again, publishes to npm, and then creates the GitHub Release.
+
+For a new npm package, publish the first version from the reviewed `main` checkout with `npm publish --access public`. Before tagging the next version, add an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for the GitHub owner `huangbinjie`, repository `react-native-inline-text`, and workflow filename `release.yml`. Allow direct `npm publish` and leave the environment field blank. Publish the first trusted version within two days of creating the configuration.
+
 [React Native Fabric commands](https://reactnative.dev/docs/the-new-architecture/fabric-component-native-commands) · [Android spans](https://developer.android.com/develop/ui/views/text-and-emoji/spans) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)
