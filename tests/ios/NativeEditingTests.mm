@@ -23,11 +23,15 @@ extern Class<RCTComponentViewProtocol> RNITTextInputCls(void);
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   _props = props;
   NSMutableArray *events = NSMutableArray.array;
+  NSMutableArray *selections = NSMutableArray.array;
   _documentEvents = events;
+  _selectionEvents = selections;
   auto emitter = std::make_shared<RNITTextInputEventEmitter>();
-  emitter->capture = [events](const std::string &payload) {
-    NSString *json = [NSString stringWithUTF8String:payload.c_str()];
-    [events addObject:RNITDecodeObject(json)];
+  emitter->captureDocument = [events](const std::string &payload) {
+    [events addObject:RNITDecodeObject([NSString stringWithUTF8String:payload.c_str()])];
+  };
+  emitter->captureSelection = [selections](const std::string &payload) {
+    [selections addObject:RNITDecodeObject([NSString stringWithUTF8String:payload.c_str()])];
   };
   _eventEmitter = emitter;
 }
@@ -99,6 +103,46 @@ static void TestSelectionStyles(void) {
                       "unset background is distinct from explicit transparency");
   CheckSelectionStyle(@{@"bold": @YES}, @{}, @{@"bold": @NO}, @"bold", mixed,
                       "inherited true and explicit false stay mixed");
+}
+
+static void TestNaturalLineHeights(void) {
+  RNITTextView *view = [[RNITTextView alloc] initWithFrame:CGRectMake(0, 0, 220, 160)];
+  view.scrollEnabled = NO;
+  __block CGFloat height = 0;
+  view.onHeightChange = ^(CGFloat value) { height = value; };
+  NSLayoutManager *layout = view.layoutManager;
+  NSTextContainer *container = view.textContainer;
+  NSDictionary *defaults = RNITDefaultStyle(nil);
+  auto load = [&](NSDictionary *content) {
+    view.attributedText = RNITDecodeText(RNITEncodeObject(content), defaults);
+    [view setNeedsLayout];
+    [view layoutIfNeeded];
+    [layout ensureLayoutForTextContainer:container];
+  };
+  auto lineAt = [&](NSUInteger character) {
+    NSUInteger glyph = [layout glyphIndexForCharacterAtIndex:character];
+    return [layout lineFragmentRectForGlyphAtIndex:glyph effectiveRange:NULL];
+  };
+
+  NSString *text = @"A\nB\n";
+  load(Content(text, @[Span(2, 3, @{@"fontSize": @32})]));
+  CGRect first = lineAt(0);
+  CGRect second = lineAt(2);
+  CGRect extra = layout.extraLineFragmentRect;
+  CGFloat mixedHeight = height;
+  Check(CGRectGetHeight(second) > CGRectGetHeight(first) && CGRectGetMinY(second) >= CGRectGetMaxY(first),
+        "mixed font sizes use nonoverlapping natural line heights");
+  Check(!CGRectIsEmpty(extra) && CGRectGetMinY(extra) >= CGRectGetMaxY(second) &&
+        height >= CGRectGetMaxY(extra), "measured height includes the trailing empty line");
+  load(Content(text, @[]));
+  Check(height > 0 && height < mixedHeight, "content height shrinks when the large inline font is cleared");
+
+  load(Content(@"X WIDE short", @[Span(0, 12, @{@"fontSize": @24})]));
+  CGFloat wideHeight = height;
+  view.frame = CGRectMake(0, 0, 104, 160);
+  [view layoutIfNeeded];
+  Check(wideHeight > 0 && height > wideHeight && height >= CGRectGetMaxY(lineAt(8)),
+        "narrower wrapping increases measured height enough for the last line");
 }
 
 static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger first, NSUInteger second,
@@ -223,10 +267,14 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
   NSDictionary *blue = @{@"color": @"#0000FF"};
   NSDictionary *initial = Content(@"AB", @[Span(0, 1, red)]);
   RNITTextView *input = [self mount:initial];
+  UIColor *insertionTint = input.tintColor;
   [self.component setSelection:2 end:2];
   [self.component applyStyle:RNITEncodeObject(@{@"patch": blue})];
   Check(self.component.documentEvents.count == 0 && [Snapshot(input) isEqual:initial],
         "caret color leaves existing text and its event history intact");
+  Check([self.component.selectionEvents.lastObject[@"styles"][@"color"] isEqual:Uniform(blue[@"color"])] &&
+        [input.tintColor isEqual:insertionTint],
+        "selection reports the typing color without changing the UIKit caret tint");
   [input insertText:@"x"];
   AfterInput(^{
     NSDictionary *edit = self.component.documentEvents.lastObject[@"edit"];
@@ -235,6 +283,8 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
           "caret color applies only to the text typed there");
 
     [self.component setSelection:0 end:0];
+    Check([self.component.selectionEvents.lastObject[@"styles"][@"color"] isEqual:Uniform(red[@"color"])],
+          "selection reports the color at the moved caret");
     [input insertText:@"y"];
     AfterInput(^{
       NSDictionary *moved = self.component.documentEvents.lastObject[@"edit"];
@@ -242,11 +292,51 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
             "moving the caret picks up the new position's color");
 
       [self.component applyStyle:RNITEncodeObject(@{@"patch": @{@"color": NSNull.null}})];
+      Check([self.component.selectionEvents.lastObject[@"styles"][@"color"] isEqual:Uniform(NSNull.null)],
+            "selection reports the inherited color after clearing the caret override");
       [input insertText:@"z"];
       AfterInput(^{
         NSDictionary *cleared = self.component.documentEvents.lastObject[@"edit"];
         Check([cleared[@"inserted"] isEqual:Content(@"z", @[])],
               "clearing the caret color restores inherited color on new text");
+        [self testNewlineEdits];
+      });
+    });
+  });
+}
+
+- (void)testNewlineEdits {
+  NSString *separators = @"A\r\n\nB\u2028C\u2029";
+  NSDictionary *fixture = Content(separators, @[Span(0, separators.length, @{@"backgroundColor": @"#FF000080"})]);
+  RNITTextView *input = [self mount:fixture];
+  Check([Snapshot(input) isEqual:fixture], "CRLF, LF, and Unicode separators survive a styled content round trip");
+
+  input = [self mount:Content(@"A🙂B", @[])];
+  [self.component setSelection:3 end:3];
+  [input insertText:@"\n\n\u2028"];
+  AfterInput(^{
+    NSDictionary *inserted = self.component.documentEvents.lastObject;
+    Check([inserted[@"edit"] isEqual:@{@"kind": @"replace", @"range": Range(3, 3),
+                                     @"inserted": Content(@"\n\n\u2028", @[])}] &&
+          [inserted[@"selection"] isEqual:Range(6, 6)] && [input.text isEqualToString:@"A🙂\n\n\u2028B"],
+          "insertion preserves consecutive breaks and reports UTF-16 range and caret");
+
+    [self.component setSelection:7 end:7];
+    [input insertText:@"\n"];
+    AfterInput(^{
+      [input layoutIfNeeded];
+      [input.layoutManager ensureLayoutForTextContainer:input.textContainer];
+      CGRect extra = input.layoutManager.extraLineFragmentRect;
+      CGRect caret = [input caretRectForPosition:input.endOfDocument];
+      NSDictionary *event = self.component.documentEvents.lastObject;
+      Check([event[@"selection"] isEqual:Range(8, 8)] && !CGRectIsEmpty(extra) &&
+            CGRectGetMidY(caret) >= CGRectGetMinY(extra) && CGRectGetMidY(caret) <= CGRectGetMaxY(extra),
+            "Enter at the end moves the caret onto the new empty line");
+      [input insertText:@"Z"];
+      AfterInput(^{
+        NSDictionary *typed = self.component.documentEvents.lastObject[@"edit"];
+        Check([input.text isEqualToString:@"A🙂\n\n\u2028B\nZ"] && [typed[@"range"] isEqual:Range(8, 8)],
+              "typing after a trailing break keeps the break and uses the new line");
         [self testMarkedInsertion];
       });
     });
@@ -404,6 +494,7 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
   [self.window makeKeyAndVisible];
   report = NSMutableString.string;
   TestSelectionStyles();
+  TestNaturalLineHeights();
   TestRenderedHighlight(@"X WIDE short", 2, 3, 8, NSNotFound,
                         "automatic wraps paint translucent highlight on both lines",
                         "automatic wraps leave unstyled text and unused line width clear",

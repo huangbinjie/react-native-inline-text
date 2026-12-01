@@ -17,9 +17,10 @@ struct LayoutMetrics { struct { float top, bottom; } contentInsets; };
 struct RNITTextInputEventEmitter {
   struct Payload { std::string payload; };
   struct Height { float height; };
-  std::function<void(const std::string &)> capture;
-  void onDocumentChange(Payload event) const { capture(event.payload); }
-  void onSelectionState(Payload) const {}
+  std::function<void(const std::string &)> captureDocument;
+  std::function<void(const std::string &)> captureSelection;
+  void onDocumentChange(Payload event) const { captureDocument(event.payload); }
+  void onSelectionState(Payload event) const { captureSelection(event.payload); }
   void onContentHeight(Height) const {}
 };
 }
@@ -38,6 +39,7 @@ struct RNITTextInputEventEmitter {
 }
 @property (nonatomic, strong) UIView *contentView;
 @property (nonatomic, readonly) NSArray<NSDictionary *> *documentEvents;
+@property (nonatomic, readonly) NSArray<NSDictionary *> *selectionEvents;
 - (void)updateProps:(facebook::react::Props::Shared const &)props oldProps:(facebook::react::Props::Shared const &)oldProps;
 - (void)updateLayoutMetrics:(facebook::react::LayoutMetrics const &)layoutMetrics
            oldLayoutMetrics:(facebook::react::LayoutMetrics const &)oldLayoutMetrics;
