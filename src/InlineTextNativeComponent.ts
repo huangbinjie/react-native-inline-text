@@ -6,6 +6,8 @@ type ContentHeightEvent = Readonly<{ height: CodegenTypes.Float }>;
 interface NativeProps extends ViewProps {
   content?: string;
   defaultTextStyle?: string;
+  numberOfLines?: CodegenTypes.Int32;
+  onLinkPress?: CodegenTypes.DirectEventHandler<Readonly<{ payload: string }>>;
   onContentHeight?: CodegenTypes.DirectEventHandler<ContentHeightEvent>;
 }
 

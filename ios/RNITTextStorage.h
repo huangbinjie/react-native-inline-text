@@ -2,10 +2,14 @@
 
 FOUNDATION_EXPORT NSString *const RNITStyleAttribute;
 FOUNDATION_EXPORT NSString *const RNITBackgroundAttribute;
+FOUNDATION_EXPORT NSString *const RNITLinkAttribute;
+FOUNDATION_EXPORT NSString *const RNITAtomicAttribute;
+FOUNDATION_EXPORT NSString *const RNITLineHeightAttribute;
 
 FOUNDATION_EXPORT NSDictionary *RNITDecodeObject(NSString *json);
 FOUNDATION_EXPORT NSString *RNITEncodeObject(NSDictionary *object);
 FOUNDATION_EXPORT NSDictionary *RNITDecodeStyle(id value, BOOL allowsClear);
+FOUNDATION_EXPORT NSDictionary *RNITDecodeDefaultStyle(id value);
 FOUNDATION_EXPORT NSRange RNITDecodeRange(id value, NSString *text);
 FOUNDATION_EXPORT NSDictionary *RNITEncodeRange(NSRange range);
 
@@ -17,3 +21,4 @@ FOUNDATION_EXPORT void RNITSetStyle(NSMutableAttributedString *text, NSRange ran
 FOUNDATION_EXPORT NSAttributedString *RNITDecodeText(NSString *json, NSDictionary *defaults);
 FOUNDATION_EXPORT NSDictionary *RNITEncodeText(NSAttributedString *text, NSRange range);
 FOUNDATION_EXPORT NSDictionary *RNITSelectionState(NSAttributedString *text, NSRange selection, NSDictionary *defaults, NSDictionary *typingStyle);
+FOUNDATION_EXPORT NSRange RNITAtomicSelection(NSAttributedString *text, NSRange selection);

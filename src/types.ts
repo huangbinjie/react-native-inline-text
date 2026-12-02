@@ -13,6 +13,16 @@ export interface InlineStyle {
   color?: string;
   backgroundColor?: string;
   fontSize?: number;
+  fontFamily?: string;
+  fontWeight?: 'normal' | 'bold' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
+  letterSpacing?: number;
+  superscript?: boolean;
+  subscript?: boolean;
+}
+
+export interface TextDefaults extends InlineStyle {
+  lineHeight?: number;
+  textAlign?: 'auto' | 'left' | 'center' | 'right' | 'justify';
 }
 
 export type InlineStylePatch = {
@@ -22,6 +32,29 @@ export type InlineStylePatch = {
 export interface StyledText {
   text: string;
   styles: readonly { range: TextRange; style: InlineStyle }[];
+  annotations?: readonly TextAnnotation[];
+}
+
+export interface TextAnnotation {
+  id: string;
+  kind: 'link' | 'atomic';
+  range: TextRange;
+}
+
+export interface TextLinkPress {
+  id: string;
+  range: TextRange;
+}
+
+export interface TextKeyboardAction {
+  key: 'Enter' | 'Backspace' | 'Tab';
+  shiftKey: boolean;
+  selection: TextRange;
+}
+
+export interface TextHtmlPaste {
+  html: string;
+  selection: TextRange;
 }
 
 export type TextEdit =
@@ -49,9 +82,20 @@ export interface TextSelectionState {
 
 export interface RichTextInputProps extends ViewProps {
   initialContent?: StyledText;
-  defaultStyle?: InlineStyle;
-  /** iOS tint for the insertion caret and text selection. */
+  defaultStyle?: TextDefaults;
+  /** Text selection tint. Also colors the insertion caret on iOS and Android API 29+. */
   selectionColor?: ColorValue;
+  autoFocus?: boolean;
+  editable?: boolean;
+  placeholder?: string;
+  placeholderTextColor?: ColorValue;
+  scrollEnabled?: boolean;
+  spellCheck?: boolean;
+  onFocus?(): void;
+  onBlur?(): void;
+  onKeyboardAction?(action: TextKeyboardAction): void;
+  onPasteHtml?(paste: TextHtmlPaste): void;
+  onLinkPress?(link: TextLinkPress): void;
   onChange?(change: TextChange): void;
   onContentReplace?(replacement: TextContentReplacement): void;
   onSelectionStateChange?(state: TextSelectionState): void;
@@ -61,11 +105,15 @@ export interface RichTextInputHandle {
   focus(): void;
   blur(): void;
   setSelection(selection: TextRange): void;
+  setCaretFromPoint(x: number, y: number): void;
   applyStyle(patch: InlineStylePatch, selection?: TextRange): void;
   replaceContent(content: StyledText, selection: TextRange): void;
+  flushEdits(): Promise<void>;
 }
 
 export interface RichTextProps extends ViewProps {
   content: StyledText;
-  defaultStyle?: InlineStyle;
+  defaultStyle?: TextDefaults;
+  numberOfLines?: number;
+  onLinkPress?(link: TextLinkPress): void;
 }

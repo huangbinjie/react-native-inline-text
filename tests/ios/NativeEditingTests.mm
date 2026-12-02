@@ -6,11 +6,19 @@
 using namespace facebook::react;
 
 extern Class<RCTComponentViewProtocol> RNITTextInputCls(void);
+extern Class<RCTComponentViewProtocol> RNITTextCls(void);
+extern "C" void RNITRunTypographyTests(void (*check)(BOOL, const char *));
 
 @interface RCTViewComponentView (InputCommands)
 - (void)setSelection:(NSInteger)start end:(NSInteger)end;
+- (void)setCaretFromPoint:(float)x y:(float)y;
+- (void)flushEdits:(NSInteger)requestId;
 - (void)applyStyle:(NSString *)payload;
 - (void)replaceContent:(NSString *)payload start:(NSInteger)start end:(NSInteger)end;
+@end
+
+@interface RNITTextView (PasteTests)
+- (void)pasteFromPasteboard:(UIPasteboard *)pasteboard;
 @end
 
 @implementation RCTViewComponentView
@@ -23,12 +31,21 @@ extern Class<RCTComponentViewProtocol> RNITTextInputCls(void);
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   _props = props;
   NSMutableArray *events = NSMutableArray.array;
+  NSMutableArray *inputEvents = NSMutableArray.array;
   NSMutableArray *selections = NSMutableArray.array;
   _documentEvents = events;
+  _inputEvents = inputEvents;
   _selectionEvents = selections;
-  auto emitter = std::make_shared<RNITTextInputEventEmitter>();
-  emitter->captureDocument = [events](const std::string &payload) {
-    [events addObject:RNITDecodeObject([NSString stringWithUTF8String:payload.c_str()])];
+  std::shared_ptr<EventEmitter> emitter;
+  if (self.class == RNITTextCls()) {
+    emitter = std::make_shared<RNITTextEventEmitter>();
+  } else {
+    emitter = std::make_shared<RNITTextInputEventEmitter>();
+  }
+  emitter->captureDocument = [events, inputEvents](const std::string &payload) {
+    NSDictionary *data = RNITDecodeObject([NSString stringWithUTF8String:payload.c_str()]);
+    [inputEvents addObject:data];
+    if (data[@"edit"] || data[@"content"]) [events addObject:data];
   };
   emitter->captureSelection = [selections](const std::string &payload) {
     [selections addObject:RNITDecodeObject([NSString stringWithUTF8String:payload.c_str()])];
@@ -103,6 +120,48 @@ static void TestSelectionStyles(void) {
                       "unset background is distinct from explicit transparency");
   CheckSelectionStyle(@{@"bold": @YES}, @{}, @{@"bold": @NO}, @"bold", mixed,
                       "inherited true and explicit false stay mixed");
+}
+
+static void TestAnnotations(void) {
+  NSDictionary *link = @{@"id": @"bookmark", @"kind": @"link", @"range": Range(1, 3)};
+  NSDictionary *token = @{@"id": @"variable", @"kind": @"atomic", @"range": Range(2, 4)};
+  NSMutableDictionary *content = [Content(@"abcd", @[]) mutableCopy];
+  content[@"annotations"] = @[link, token];
+  NSDictionary *defaults = RNITDefaultStyle(nil);
+  NSMutableAttributedString *native = [RNITDecodeText(RNITEncodeObject(content), defaults) mutableCopy];
+  Check([RNITEncodeText(native, NSMakeRange(0, 4)) isEqual:content],
+        "link and atomic identities round-trip through attributed text");
+  RNITSetStyle(native, NSMakeRange(1, 2), defaults, @{@"italic": @YES});
+  Check([RNITEncodeText(native, NSMakeRange(0, 4))[@"annotations"] isEqual:@[link, token]],
+        "formatting maintains overlapping annotations");
+  content[@"annotations"] = @[link, @{@"id": @"other", @"kind": @"link", @"range": Range(2, 4)}];
+  Check(!RNITDecodeText(RNITEncodeObject(content), defaults), "overlapping annotations of the same kind are rejected");
+}
+
+static void TestReadOnlyComponent(void) {
+  RCTViewComponentView *component = [[(Class)RNITTextCls() alloc] initWithFrame:CGRectMake(0, 0, 160, 120)];
+  auto props = std::make_shared<RNITTextProps>();
+  NSMutableDictionary *content = [Content(@"Link and text\nHidden", @[Span(1, 3, @{@"bold": @YES})]) mutableCopy];
+  content[@"annotations"] = @[@{@"id": @"unique-id", @"kind": @"link", @"range": Range(0, 4)}];
+  props->content = RNITEncodeObject(content).UTF8String;
+  props->defaultTextStyle = "{\"lineHeight\":28}";
+  props->numberOfLines = 1;
+  [component updateProps:props oldProps:nullptr];
+  RNITTextView *textView = (RNITTextView *)component.contentView;
+  [textView layoutIfNeeded];
+  NSLayoutManager *layout = textView.layoutManager;
+  [layout ensureLayoutForTextContainer:textView.textContainer];
+  CGRect first = [layout boundingRectForGlyphRange:NSMakeRange(0, 1) inTextContainer:textView.textContainer];
+  NSUInteger glyphCount = [layout glyphRangeForTextContainer:textView.textContainer].length;
+  Check(!textView.editable && textView.textContainer.maximumNumberOfLines == 1 && glyphCount < textView.text.length,
+        "read-only component applies its line limit");
+  NSDictionary *link = [textView linkAtPoint:CGPointMake(CGRectGetMidX(first), CGRectGetMidY(first))];
+  if (link) textView.onLinkPress(link);
+  Check([component.inputEvents.lastObject isEqual:@{@"id": @"unique-id", @"range": Range(0, 4)}] &&
+        ![textView linkAtPoint:CGPointMake(155, 100)], "read-only hit testing reports the exact rendered link identity");
+  UIAccessibilityCustomAction *action = textView.accessibilityCustomActions.firstObject;
+  Check([action.name isEqual:@"Link"] && action.actionHandler && action.actionHandler(action) &&
+        [component.inputEvents.lastObject isEqual:link], "read-only link can be activated as an accessibility action");
 }
 
 static void TestNaturalLineHeights(void) {
@@ -260,6 +319,83 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
 
   [self.component updateProps:std::make_shared<RNITTextInputProps>() oldProps:next];
   Check([input.tintColor isEqual:input.superview.tintColor], "removing selectionColor restores inherited UIKit tint");
+}
+
+- (void)testHostInputActions {
+  RNITTextView *input = [self mount:Content(@"AB", @[])];
+  Check([self.component.inputEvents.lastObject[@"focus"] isEqual:@YES], "focused native input reports focus");
+  auto props = std::make_shared<RNITTextInputProps>();
+  props->interceptStructuralKeys = true;
+  props->interceptHtmlPaste = true;
+  props->spellCheck = false;
+  props->scrollEnabled = false;
+  [self.component updateProps:props oldProps:nullptr];
+  Check(input.spellCheckingType == UITextSpellCheckingTypeNo &&
+        input.autocorrectionType == UITextAutocorrectionTypeNo && !input.scrollEnabled,
+        "App input can disable spelling, correction, and inner scrolling");
+  [input insertText:@"\n"];
+  Check([self.component.inputEvents.lastObject[@"key"] isEqual:@"Enter"] && [input.text isEqual:@"AB"],
+        "structural Return reports the action without mutating the paragraph");
+  [input deleteBackward];
+  Check([self.component.inputEvents.lastObject[@"key"] isEqual:@"Backspace"],
+        "Backspace at the start reports an action even without a text edit");
+  [input layoutIfNeeded];
+  CGRect end = [input caretRectForPosition:input.endOfDocument];
+  [input resignFirstResponder];
+  [self.component setCaretFromPoint:CGRectGetMidX(end) y:CGRectGetMidY(end)];
+  Check(input.isFirstResponder && input.selectedRange.location == 2, "point focus places the caret at the tapped end");
+  [input insertText:@"x"];
+  [self.component flushEdits:123];
+  NSArray *stream = self.component.inputEvents;
+  Check([stream.lastObject[@"flushId"] isEqual:@123] && stream.count >= 2 &&
+        [stream[stream.count - 2][@"edit"][@"inserted"][@"text"] isEqual:@"x"],
+        "flush acknowledges only after emitting the pending text edit");
+  UIPasteboard *clipboard = [UIPasteboard pasteboardWithUniqueName];
+  clipboard.items = @[@{@"public.html": [@"<b>old</b>" dataUsingEncoding:NSUTF8StringEncoding],
+                       @"public.utf8-plain-text": @"old"}];
+  [input pasteFromPasteboard:clipboard];
+  [UIPasteboard removePasteboardWithName:clipboard.name];
+  NSDictionary *paste = self.component.inputEvents.lastObject;
+  Check([paste[@"html"] isEqual:@"<b>old</b>"] && [paste[@"selection"] isEqual:Range(3, 3)] &&
+        [input.text isEqual:@"ABx"], "rich paste sends HTML and the selection without inserting it twice");
+}
+
+- (void)testAtomicEditing {
+  NSDictionary *token = @{@"id": @"name", @"kind": @"atomic", @"range": Range(1, 7)};
+  NSMutableDictionary *content = [Content(@"A[name]B", @[Span(2, 5, @{@"bold": @YES})]) mutableCopy];
+  content[@"annotations"] = @[token];
+  RNITTextView *input = [self mount:content];
+  [self.component setSelection:3 end:3];
+  Check(NSEqualRanges(input.selectedRange, NSMakeRange(1, 0)), "caret snaps outside an atomic range");
+  [self.component setSelection:7 end:7];
+  [input deleteBackward];
+  [self.component flushEdits:124];
+  NSDictionary *edit = self.component.documentEvents.lastObject[@"edit"];
+  Check([input.text isEqual:@"AB"] && [edit[@"range"] isEqual:Range(1, 7)],
+        "Backspace deletes the complete token and emits its exact range");
+  [self.component replaceContent:RNITEncodeObject(content) start:3 end:8];
+  Check(NSEqualRanges(input.selectedRange, NSMakeRange(1, 7)), "partial token selection expands to an atomic boundary");
+}
+
+- (void)testLinkIdentityAfterDisjointEdits {
+  NSMutableDictionary *initial = [Content(@"aaa", @[]) mutableCopy];
+  initial[@"annotations"] = @[@{@"id": @"bookmark", @"kind": @"link", @"range": Range(1, 2)}];
+  RNITTextView *input = [self mount:initial];
+  input.selectedRange = NSMakeRange(1, 0);
+  [input deleteBackward];
+  input.selectedRange = NSMakeRange(2, 0);
+  [input deleteBackward];
+  [self.component flushEdits:125];
+  NSDictionary *survived = self.component.documentEvents.lastObject[@"edit"][@"inserted"];
+  Check([survived[@"annotations"] isEqual:@[@{@"id": @"bookmark", @"kind": @"link", @"range": Range(0, 1)}]],
+        "coalesced deletes retain the untouched bookmark identity");
+
+  input = [self mount:initial];
+  [self.component setSelection:0 end:3];
+  [input insertText:@"a"];
+  [self.component flushEdits:126];
+  NSDictionary *overwritten = self.component.documentEvents.lastObject[@"edit"][@"inserted"];
+  Check([overwritten isEqual:Content(@"a", @[])], "overwriting the same visible text removes the old bookmark");
 }
 
 - (void)testFontSizeAcrossWhitespace {
@@ -517,6 +653,9 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
   [self.window makeKeyAndVisible];
   report = NSMutableString.string;
   TestSelectionStyles();
+  TestAnnotations();
+  TestReadOnlyComponent();
+  RNITRunTypographyTests(Check);
   TestNaturalLineHeights();
   TestRenderedHighlight(@"X WIDE short", 2, 3, 8, NSNotFound,
                         "automatic wraps paint translucent highlight on both lines",
@@ -530,6 +669,9 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
                         "Unicode line separators leave the blank line clear");
   [self testFontSizeAcrossWhitespace];
   [self testSelectionTint];
+  [self testHostInputActions];
+  [self testAtomicEditing];
+  [self testLinkIdentityAfterDisjointEdits];
   [self testCaretColor];
   return YES;
 }

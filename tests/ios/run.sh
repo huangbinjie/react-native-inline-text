@@ -34,8 +34,9 @@ EOF
 
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path)
 xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios15.1-simulator" -isysroot "$sdk" \
-  -fobjc-arc -I ios -I "$test_dir/fabric" -I "$test_dir/codegen" -framework UIKit -framework CoreGraphics -lc++ \
-  ios/RNITTextStorage.m ios/RNITTextView.m ios/RNITTextInputComponentView.mm tests/ios/NativeEditingTests.mm \
+  -fobjc-arc -I ios -I "$test_dir/fabric" -I "$test_dir/codegen" -framework UIKit -framework CoreGraphics -framework CoreText -lc++ \
+  ios/RNITTextStorage.m ios/RNITTextView.m ios/RNITTextInputComponentView.mm ios/RNITTextComponentView.mm \
+  tests/ios/NativeEditingTests.mm tests/ios/NativeTypographyTests.m \
   -o "$app/InlineTextTests"
 codesign -s - "$app"
 xcrun simctl install "$simulator" "$app"
@@ -48,7 +49,7 @@ for attempt in {1..60}; do
 done
 if [[ ! -f "$report" ]]; then
   echo "The test app did not produce a result within 60 seconds." >&2
-  xcrun simctl spawn "$simulator" log show --last 2m --predicate 'process == "InlineTextTests"' >&2 || true
+  xcrun simctl spawn "$simulator" log show --last 2m --predicate 'process == "InlineTextTests"' | tail -60 >&2 || true
   exit 1
 fi
 cat "$report"

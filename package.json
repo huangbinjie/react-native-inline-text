@@ -8,7 +8,7 @@
   },
   "main": "src/index.tsx",
   "types": "src/index.tsx",
-  "files": ["src", "ios", "ReactNativeInlineText.podspec"],
+  "files": ["src", "ios", "android/build.gradle", "android/src/main", "ReactNativeInlineText.podspec"],
   "scripts": {
     "test:ios": "bash tests/ios/run.sh",
     "typecheck": "tsc --noEmit"
@@ -25,6 +25,7 @@
     "name": "InlineTextSpec",
     "type": "components",
     "jsSrcsDir": "src",
+    "android": { "javaPackageName": "com.inline_text" },
     "ios": {
       "componentProvider": {
         "RNITTextInput": "RNITTextInputComponentView",

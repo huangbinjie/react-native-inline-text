@@ -38,6 +38,12 @@ using namespace facebook::react;
     self.contentView = _textView;
 
     __weak RNITTextComponentView *weakSelf = self;
+    _textView.onLinkPress = ^(NSDictionary *link) {
+      RNITTextComponentView *view = weakSelf;
+      if (!view || !view->_eventEmitter) return;
+      auto emitter = std::static_pointer_cast<const RNITTextEventEmitter>(view->_eventEmitter);
+      emitter->onLinkPress({.payload = [RNITEncodeObject(link) UTF8String]});
+    };
     _textView.onHeightChange = ^(CGFloat height) {
       RNITTextComponentView *view = weakSelf;
       if (!view || !view->_eventEmitter) return;
@@ -51,12 +57,21 @@ using namespace facebook::react;
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   const auto &previous = static_cast<const RNITTextProps &>(*_props);
   const auto &next = static_cast<const RNITTextProps &>(*props);
+  if (!oldProps || previous.numberOfLines != next.numberOfLines) {
+    NSUInteger lines = MAX(0, next.numberOfLines);
+    _textView.textContainer.maximumNumberOfLines = lines;
+    _textView.textContainer.lineBreakMode = lines ? NSLineBreakByTruncatingTail : NSLineBreakByWordWrapping;
+    [_textView setNeedsLayout];
+  }
   if (!oldProps || previous.content != next.content || previous.defaultTextStyle != next.defaultTextStyle) {
     NSString *json = [NSString stringWithUTF8String:next.defaultTextStyle.c_str()];
-    NSDictionary *defaults = RNITDefaultStyle(RNITDecodeStyle(RNITDecodeObject(json), NO));
+    NSDictionary *defaults = RNITDefaultStyle(RNITDecodeDefaultStyle(RNITDecodeObject(json)));
+    _textView.preferredLineHeight = [defaults[@"lineHeight"] doubleValue];
     NSString *content = [NSString stringWithUTF8String:next.content.c_str()];
-    _textView.font = RNITAttributes(defaults, @{})[NSFontAttributeName];
+    NSDictionary *attributes = RNITAttributes(defaults, @{});
+    _textView.font = attributes[NSFontAttributeName];
     _textView.attributedText = RNITDecodeText(content, defaults);
+    _textView.typingAttributes = attributes;
     [_textView setNeedsLayout];
   }
   [super updateProps:props oldProps:oldProps];

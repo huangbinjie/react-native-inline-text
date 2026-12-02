@@ -58,6 +58,10 @@ using namespace facebook::react;
     _textView.onCompositionEnd = ^{
       [weakSelf scheduleSync];
     };
+    _textView.onLinkPress = ^(NSDictionary *link) {
+      [weakSelf synchronizeInput];
+      [weakSelf publishDocumentChange:@{@"link": link}];
+    };
     _textView.onHeightChange = ^(CGFloat height) {
       RNITTextInputComponentView *view = weakSelf;
       if (!view || !view->_eventEmitter) return;
@@ -71,6 +75,33 @@ using namespace facebook::react;
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   const auto &previous = static_cast<const RNITTextInputProps &>(*_props);
   const auto &next = static_cast<const RNITTextInputProps &>(*props);
+  _textView.editable = next.editable;
+  _textView.scrollEnabled = next.scrollEnabled;
+  _textView.spellCheckingType = next.spellCheck ? UITextSpellCheckingTypeDefault : UITextSpellCheckingTypeNo;
+  _textView.autocorrectionType = next.spellCheck ? UITextAutocorrectionTypeDefault : UITextAutocorrectionTypeNo;
+  if (!_initialized || previous.placeholder != next.placeholder) {
+    _textView.placeholder = RCTNSStringFromString(next.placeholder);
+  }
+  if (!_initialized || previous.placeholderTextColor != next.placeholderTextColor) {
+    _textView.placeholderTextColor = RCTUIColorFromSharedColor(next.placeholderTextColor);
+  }
+  __weak RNITTextInputComponentView *weakSelf = self;
+  if (next.interceptStructuralKeys) {
+    _textView.onStructuralKey = ^(NSString *key, BOOL shifted) {
+      [weakSelf synchronizeInput];
+      [weakSelf publishDocumentChange:@{@"key": key, @"shiftKey": @(shifted)}];
+    };
+  } else {
+    _textView.onStructuralKey = nil;
+  }
+  if (next.interceptHtmlPaste) {
+    _textView.onHtmlPaste = ^(NSString *html) {
+      [weakSelf finishComposition];
+      [weakSelf publishDocumentChange:@{@"html": html}];
+    };
+  } else {
+    _textView.onHtmlPaste = nil;
+  }
   if (!_initialized || previous.selectionColor != next.selectionColor) {
     _textView.tintColor = RCTUIColorFromSharedColor(next.selectionColor);
     [_textView invalidateSelectionFrom:NSMakeRange(0, 0)];
@@ -78,7 +109,8 @@ using namespace facebook::react;
   BOOL defaultsChanged = !_initialized || previous.defaultTextStyle != next.defaultTextStyle;
   if (defaultsChanged) {
     NSString *json = [NSString stringWithUTF8String:next.defaultTextStyle.c_str()];
-    _defaults = RNITDefaultStyle(RNITDecodeStyle(RNITDecodeObject(json), NO));
+    _defaults = RNITDefaultStyle(RNITDecodeDefaultStyle(RNITDecodeObject(json)));
+    _textView.preferredLineHeight = [_defaults[@"lineHeight"] doubleValue];
   }
 
   if (!_initialized) {
@@ -91,6 +123,11 @@ using namespace facebook::react;
     [self refreshDefaultStyle];
   }
   [super updateProps:props oldProps:oldProps];
+}
+
+- (void)didMoveToWindow {
+  [super didMoveToWindow];
+  if (self.window && static_cast<const RNITTextInputProps &>(*_props).autoFocus) [self focus];
 }
 
 - (void)refreshDefaultStyle {
@@ -134,7 +171,15 @@ using namespace facebook::react;
 }
 
 - (void)updateTypingAttributes {
-  _textView.typingAttributes = RNITAttributes(_defaults, _typingStyle);
+  NSMutableDictionary *attributes = [RNITAttributes(_defaults, _typingStyle) mutableCopy];
+  NSTextStorage *storage = _textView.textStorage;
+  NSUInteger end = NSMaxRange(_selection);
+  if (_selection.location > 0 && end < storage.length) {
+    NSString *left = [storage attribute:RNITLinkAttribute atIndex:_selection.location - 1 effectiveRange:NULL];
+    NSString *right = [storage attribute:RNITLinkAttribute atIndex:end effectiveRange:NULL];
+    if ([left isEqual:right]) attributes[RNITLinkAttribute] = left;
+  }
+  _textView.typingAttributes = attributes;
 }
 
 - (void)publishDocumentChange:(NSDictionary *)change {
@@ -227,7 +272,27 @@ using namespace facebook::react;
 }
 
 - (void)textViewDidChangeSelection:(UITextView *)textView {
+  if (!_updating && !textView.markedTextRange) {
+    NSRange selection = textView.selectedRange;
+    NSRange adjusted = RNITAtomicSelection(textView.textStorage, selection);
+    if (!NSEqualRanges(selection, adjusted)) textView.selectedRange = adjusted;
+  }
   [self scheduleSync];
+}
+
+- (void)textViewDidBeginEditing:(UITextView *)textView {
+  if (_updating) return;
+  [self synchronizeInput];
+  [self publishDocumentChange:@{@"focus": @YES}];
+  _lastSelectionState = nil;
+  [self publishSelection];
+}
+
+- (void)textViewDidEndEditing:(UITextView *)textView {
+  if (_updating) return;
+  [self finishComposition];
+  [self publishDocumentChange:@{@"focus": @NO}];
+  _lastSelectionState = nil;
 }
 
 - (void)focus {
@@ -241,6 +306,22 @@ using namespace facebook::react;
 - (void)finishComposition {
   if (_textView.markedTextRange) [_textView unmarkText];
   [self synchronizeInput];
+}
+
+- (void)flushEdits:(NSInteger)requestId {
+  [self finishComposition];
+  [self publishDocumentChange:@{@"flushId": @(requestId)}];
+}
+
+- (void)setCaretFromPoint:(float)x y:(float)y {
+  [self finishComposition];
+  CGPoint point = [self convertPoint:CGPointMake(x, y) toView:_textView];
+  UITextPosition *position = [_textView closestPositionToPoint:point];
+  if (position) {
+    _textView.selectedTextRange = [_textView textRangeFromPosition:position toPosition:position];
+    [self synchronizeInput];
+  }
+  [self focus];
 }
 
 - (void)setSelection:(NSInteger)start end:(NSInteger)end {
@@ -260,6 +341,7 @@ using namespace facebook::react;
   NSRange previous = _selection;
   NSRange target = request[@"selection"] ? RNITDecodeRange(request[@"selection"], _textView.textStorage.string) : previous;
   if (target.location == NSNotFound) return;
+  target = RNITAtomicSelection(_textView.textStorage, target);
 
   _updating = YES;
   _selection = target;
