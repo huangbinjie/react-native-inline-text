@@ -12,7 +12,10 @@ using ComponentDescriptorProvider = int;
 template <typename T> int concreteComponentDescriptorProvider() { return 0; }
 struct RNITTextInputComponentDescriptor {};
 struct Props { using Shared = std::shared_ptr<const Props>; };
-struct RNITTextInputProps : Props { std::string defaultTextStyle, initialContent; };
+struct RNITTextInputProps : Props {
+  std::string defaultTextStyle, initialContent;
+  UIColor *selectionColor = nil;
+};
 struct LayoutMetrics { struct { float top, bottom; } contentInsets; };
 struct RNITTextInputEventEmitter {
   struct Payload { std::string payload; };
@@ -25,6 +28,8 @@ struct RNITTextInputEventEmitter {
 };
 }
 }
+
+static inline UIColor *RCTUIColorFromSharedColor(UIColor *color) { return color; }
 
 @protocol RCTComponentViewProtocol <NSObject>
 @end

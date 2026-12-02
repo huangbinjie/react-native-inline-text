@@ -11,6 +11,7 @@ A host adapter projects a document region into `StyledText`, applies native edit
 ## Public API
 
 - `RichTextInput` takes initial content and reports `TextChange` operations and selection styles. Its ref exposes `focus`, `blur`, `setSelection`, `applyStyle`, and `replaceContent`.
+- On iOS, `<RichTextInput selectionColor="#3379F7" />` sets the caret and selection tint. Omit the prop to inherit the system tint. Set typed text color with `applyStyle({ color })`.
 - `RichText` renders a `StyledText` value. Both views size to the content by default and accept React Native view styles.
 - [Type definitions](src/types.ts) and [example app](example/App.tsx).
 

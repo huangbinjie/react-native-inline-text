@@ -228,15 +228,38 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
 
 @implementation InlineTextTests
 - (RNITTextView *)mount:(NSDictionary *)content {
+  return [self mount:content selectionColor:nil];
+}
+
+- (RNITTextView *)mount:(NSDictionary *)content selectionColor:(UIColor *)color {
   [self.component removeFromSuperview];
   self.component = [[(Class)RNITTextInputCls() alloc] initWithFrame:CGRectMake(0, 50, 300, 160)];
   [self.window.rootViewController.view addSubview:self.component];
   auto props = std::make_shared<RNITTextInputProps>();
   props->initialContent = RNITEncodeObject(content).UTF8String;
+  props->selectionColor = color;
   [self.component updateProps:props oldProps:nullptr];
   RNITTextView *input = (RNITTextView *)self.component.contentView;
   [input becomeFirstResponder];
   return input;
+}
+
+- (void)testSelectionTint {
+  UIColor *pearBlue = [UIColor colorWithRed:0x33 / 255.0 green:0x79 / 255.0 blue:0xF7 / 255.0 alpha:1];
+  RNITTextView *input = [self mount:Content(@"AB", @[]) selectionColor:pearBlue];
+  Check(input.isFirstResponder && [input.tintColor isEqual:pearBlue],
+        "selectionColor sets the focused UIKit input tint on mount");
+
+  auto previous = std::make_shared<RNITTextInputProps>();
+  previous->selectionColor = pearBlue;
+  auto next = std::make_shared<RNITTextInputProps>();
+  next->selectionColor = UIColor.systemGreenColor;
+  [self.component updateProps:next oldProps:previous];
+  Check([input.tintColor isEqual:UIColor.systemGreenColor] && [input.text isEqualToString:@"AB"] &&
+        self.component.documentEvents.count == 0, "updating selectionColor recolors without editing the document");
+
+  [self.component updateProps:std::make_shared<RNITTextInputProps>() oldProps:next];
+  Check([input.tintColor isEqual:input.superview.tintColor], "removing selectionColor restores inherited UIKit tint");
 }
 
 - (void)testFontSizeAcrossWhitespace {
@@ -506,6 +529,7 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
                         "Unicode line separators still highlight the text on both sides",
                         "Unicode line separators leave the blank line clear");
   [self testFontSizeAcrossWhitespace];
+  [self testSelectionTint];
   [self testCaretColor];
   return YES;
 }

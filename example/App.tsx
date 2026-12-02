@@ -93,6 +93,7 @@ export default function App() {
         testID="rich-text-input"
         initialContent={initial}
         defaultStyle={defaultStyle}
+        selectionColor="#3379F7"
         onChange={({ edit }) => setPreview(content => applyEdit(content, edit))}
         onContentReplace={({ content }) => setPreview(content)}
         onSelectionStateChange={setSelection}

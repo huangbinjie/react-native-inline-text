@@ -1,6 +1,6 @@
 import type React from 'react';
 import { codegenNativeCommands, codegenNativeComponent } from 'react-native';
-import type { CodegenTypes, HostComponent, ViewProps } from 'react-native';
+import type { CodegenTypes, ColorValue, HostComponent, ViewProps } from 'react-native';
 
 type PayloadEvent = Readonly<{ payload: string }>;
 type ContentHeightEvent = Readonly<{ height: CodegenTypes.Float }>;
@@ -8,6 +8,7 @@ type ContentHeightEvent = Readonly<{ height: CodegenTypes.Float }>;
 interface NativeProps extends ViewProps {
   initialContent?: string;
   defaultTextStyle?: string;
+  selectionColor?: ColorValue;
   onDocumentChange?: CodegenTypes.DirectEventHandler<PayloadEvent>;
   onSelectionState?: CodegenTypes.DirectEventHandler<PayloadEvent>;
   onContentHeight?: CodegenTypes.DirectEventHandler<ContentHeightEvent>;

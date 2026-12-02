@@ -1,4 +1,4 @@
-import type { ViewProps } from 'react-native';
+import type { ColorValue, ViewProps } from 'react-native';
 
 export interface TextRange {
   start: number;
@@ -50,6 +50,8 @@ export interface TextSelectionState {
 export interface RichTextInputProps extends ViewProps {
   initialContent?: StyledText;
   defaultStyle?: InlineStyle;
+  /** iOS tint for the insertion caret and text selection. */
+  selectionColor?: ColorValue;
   onChange?(change: TextChange): void;
   onContentReplace?(replacement: TextContentReplacement): void;
   onSelectionStateChange?(state: TextSelectionState): void;

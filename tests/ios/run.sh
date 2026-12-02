@@ -14,6 +14,7 @@ trap cleanup EXIT
 
 mkdir -p "$app" "$test_dir/fabric/React" "$test_dir/codegen/react/renderer/components/InlineTextSpec"
 ln -s "$PWD/tests/ios/FabricTestShim.h" "$test_dir/fabric/React/RCTViewComponentView.h"
+printf '#import <React/RCTViewComponentView.h>\n' > "$test_dir/fabric/React/RCTConversions.h"
 for header in ComponentDescriptors EventEmitters Props RCTComponentViewHelpers; do
   printf '#import <React/RCTViewComponentView.h>\n' > "$test_dir/codegen/react/renderer/components/InlineTextSpec/$header.h"
 done

@@ -1,3 +1,4 @@
+#import <React/RCTConversions.h>
 #import <React/RCTViewComponentView.h>
 #import <react/renderer/components/InlineTextSpec/ComponentDescriptors.h>
 #import <react/renderer/components/InlineTextSpec/EventEmitters.h>
@@ -70,6 +71,10 @@ using namespace facebook::react;
 - (void)updateProps:(Props::Shared const &)props oldProps:(Props::Shared const &)oldProps {
   const auto &previous = static_cast<const RNITTextInputProps &>(*_props);
   const auto &next = static_cast<const RNITTextInputProps &>(*props);
+  if (!_initialized || previous.selectionColor != next.selectionColor) {
+    _textView.tintColor = RCTUIColorFromSharedColor(next.selectionColor);
+    [_textView invalidateSelectionFrom:NSMakeRange(0, 0)];
+  }
   BOOL defaultsChanged = !_initialized || previous.defaultTextStyle != next.defaultTextStyle;
   if (defaultsChanged) {
     NSString *json = [NSString stringWithUTF8String:next.defaultTextStyle.c_str()];
