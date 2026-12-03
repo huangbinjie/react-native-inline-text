@@ -175,9 +175,11 @@ using namespace facebook::react;
   NSTextStorage *storage = _textView.textStorage;
   NSUInteger end = NSMaxRange(_selection);
   if (_selection.location > 0 && end < storage.length) {
-    NSString *left = [storage attribute:RNITLinkAttribute atIndex:_selection.location - 1 effectiveRange:NULL];
-    NSString *right = [storage attribute:RNITLinkAttribute atIndex:end effectiveRange:NULL];
-    if ([left isEqual:right]) attributes[RNITLinkAttribute] = left;
+    for (NSString *attribute in @[RNITLinkAttribute, RNITIdentityAttribute]) {
+      NSString *left = [storage attribute:attribute atIndex:_selection.location - 1 effectiveRange:NULL];
+      NSString *right = [storage attribute:attribute atIndex:end effectiveRange:NULL];
+      if ([left isEqual:right]) attributes[attribute] = left;
+    }
   }
   _textView.typingAttributes = attributes;
 }

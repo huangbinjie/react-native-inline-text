@@ -37,7 +37,7 @@ export interface StyledText {
 
 export interface TextAnnotation {
   id: string;
-  kind: 'link' | 'atomic';
+  kind: 'link' | 'atomic' | 'identity';
   range: TextRange;
 }
 

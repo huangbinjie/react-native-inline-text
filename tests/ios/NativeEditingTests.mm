@@ -125,14 +125,15 @@ static void TestSelectionStyles(void) {
 static void TestAnnotations(void) {
   NSDictionary *link = @{@"id": @"bookmark", @"kind": @"link", @"range": Range(1, 3)};
   NSDictionary *token = @{@"id": @"variable", @"kind": @"atomic", @"range": Range(2, 4)};
+  NSDictionary *identity = @{@"id": @"container", @"kind": @"identity", @"range": Range(1, 4)};
   NSMutableDictionary *content = [Content(@"abcd", @[]) mutableCopy];
-  content[@"annotations"] = @[link, token];
+  content[@"annotations"] = @[link, token, identity];
   NSDictionary *defaults = RNITDefaultStyle(nil);
   NSMutableAttributedString *native = [RNITDecodeText(RNITEncodeObject(content), defaults) mutableCopy];
-  Check([RNITEncodeText(native, NSMakeRange(0, 4)) isEqual:content],
-        "link and atomic identities round-trip through attributed text");
+  Check(native && [RNITEncodeText(native, NSMakeRange(0, 4)) isEqual:content],
+        "link, atomic and passive identities round-trip through attributed text");
   RNITSetStyle(native, NSMakeRange(1, 2), defaults, @{@"italic": @YES});
-  Check([RNITEncodeText(native, NSMakeRange(0, 4))[@"annotations"] isEqual:@[link, token]],
+  Check(native && [RNITEncodeText(native, NSMakeRange(0, 4))[@"annotations"] isEqual:@[link, token, identity]],
         "formatting maintains overlapping annotations");
   content[@"annotations"] = @[link, @{@"id": @"other", @"kind": @"link", @"range": Range(2, 4)}];
   Check(!RNITDecodeText(RNITEncodeObject(content), defaults), "overlapping annotations of the same kind are rejected");
@@ -522,7 +523,8 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
 }
 
 - (void)testUndo {
-  NSDictionary *original = MixedStyles(@"ab");
+  NSMutableDictionary *original = [MixedStyles(@"ab") mutableCopy];
+  original[@"annotations"] = @[@{@"id": @"wrapper", @"kind": @"identity", @"range": Range(0, 2)}];
   RNITTextView *input = [self mount:original];
   [self.component setSelection:0 end:2];
   [input insertText:@"x"];
