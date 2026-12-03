@@ -2,6 +2,8 @@
 
 A native multiline rich text input and read-only renderer for iOS and Android. The 0.1.0 preview targets React Native 0.88 with Fabric.
 
+Try the [formatting playground](https://huangbinjie.github.io/react-native-inline-text/).
+
 ## Highlights
 
 - **One format for editing and display.** `RichTextInput` and `RichText` share `StyledText`, a plain string with style ranges and optional annotations. Your app can keep its own document model, toolbar, and undo history.

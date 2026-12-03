@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Try the formatting playground for React Native Inline Text, a native rich text input and renderer for iOS and Android.">
+    <meta name="theme-color" content="#f7f3ec">
+    <title>Inline Text · React Native</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./playground.js" type="module"></script>
+  </head>
+  <body>
+    <header class="shell top">
+      <a class="brand" href="./">
+        <span class="mark" aria-hidden="true">A<span></span></span>
+        Inline Text
+      </a>
+      <a class="repo" href="https://github.com/huangbinjie/react-native-inline-text">
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+
+    <main class="shell">
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <p class="platforms">React Native 0.88 <span>·</span> Fabric</p>
+          <h1 id="page-title">Rich text, <em>inline.</em></h1>
+        </div>
+        <p class="lead">
+          Native text input and rendering for iOS and Android. Select a range in the
+          browser demo and watch its formatting update in the preview.
+        </p>
+      </section>
+
+      <section class="playground" aria-labelledby="playground-title">
+        <div class="playground-header">
+          <h2 id="playground-title">Formatting playground</h2>
+          <button class="reset" id="reset" type="button">Reset</button>
+        </div>
+        <div class="toolbar" id="toolbar" role="group" aria-label="Text formatting">
+          <div class="controls">
+            <button class="tool bold" data-format="bold" type="button" aria-label="Bold" title="Bold">B</button>
+            <button class="tool italic" data-format="italic" type="button" aria-label="Italic" title="Italic">I</button>
+            <button class="tool underline" data-format="underline" type="button" aria-label="Underline" title="Underline">U</button>
+            <button class="tool strike" data-format="strikethrough" type="button" aria-label="Strikethrough" title="Strikethrough">S</button>
+          </div>
+          <div class="controls">
+            <button class="tool" data-format="superscript" type="button" aria-label="Superscript" title="Superscript">x²</button>
+            <button class="tool" data-format="subscript" type="button" aria-label="Subscript" title="Subscript">x₂</button>
+          </div>
+          <div class="controls">
+            <button class="tool highlight" data-format="backgroundColor" type="button" aria-label="Highlight" title="Highlight"><span>A</span></button>
+            <label class="tool ink" title="Text color">
+              <span aria-hidden="true">A</span>
+              <input id="ink" type="color" value="#b63f29" aria-label="Text color">
+            </label>
+            <select id="font-size" aria-label="Font size">
+              <option value="">Size</option>
+              <option value="16">16</option>
+              <option value="20">20</option>
+              <option value="24">24</option>
+              <option value="32">32</option>
+              <option value="40">40</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panes">
+          <div class="pane">
+            <div class="pane-header">
+              <label for="source">Text</label>
+              <span class="selection" id="selection"></span>
+            </div>
+            <textarea id="source" maxlength="1500" spellcheck="false" rows="8">Text with a point of view.
+Highlight a phrase and watch the color follow the words when the preview wraps.
+Try x2 + H2O. Then type something of your own.</textarea>
+          </div>
+          <div class="pane preview-pane">
+            <div class="pane-header">
+              <h3>Live preview</h3>
+              <label class="width-control" for="preview-width">
+                Width
+                <input id="preview-width" type="range" min="45" max="100" value="100">
+                <output id="width-value" for="preview-width">100%</output>
+              </label>
+            </div>
+            <div class="preview" id="preview" aria-label="Styled text preview"></div>
+          </div>
+        </div>
+
+        <details class="data">
+          <summary>View StyledText JSON</summary>
+          <pre id="payload" tabindex="0" aria-label="StyledText JSON"></pre>
+        </details>
+      </section>
+    </main>
+
+    <footer class="shell footer">
+      <code>react-native-inline-text</code>
+      <a href="https://github.com/huangbinjie/react-native-inline-text#install-from-github">
+        Install from GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </footer>
+  </body>
+</html>
