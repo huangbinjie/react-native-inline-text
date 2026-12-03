@@ -11,41 +11,49 @@ static CGFloat Weight(UIFont *font) {
   return [traits[(__bridge NSString *)kCTFontWeightTrait] doubleValue];
 }
 
-static void CheckScriptUnderlines(NSString *script, BOOL wraps, void (*check)(BOOL, const char *)) {
-  const size_t width = 150, height = 120;
+static void CheckScriptUnderlines(NSString *script, BOOL scriptFirst, BOOL wraps, void (*check)(BOOL, const char *)) {
+  const size_t width = wraps ? 150 : 200, height = 120;
   RNITTextView *view = [[RNITTextView alloc] initWithFrame:CGRectMake(0, 0, width, height)];
   view.scrollEnabled = NO;
   NSDictionary *defaults = RNITDefaultStyle(@{@"fontSize": @30, @"lineHeight": @43, @"color": @"#000000"});
-  NSDictionary *normal = @{@"bold": @YES, @"italic": @YES, @"underline": @YES, @"strikethrough": @YES};
+  NSDictionary *normal = @{@"color": @"#D10B52", @"bold": @YES, @"italic": @YES, @"underline": @YES, @"strikethrough": @YES};
   NSMutableDictionary *shifted = [normal mutableCopy];
   shifted[script] = @YES;
-  NSMutableAttributedString *text = [[NSMutableAttributedString alloc]
-      initWithString:wraps ? @"HHHHHH HHHHHH" : @"HHHHHH" attributes:RNITAttributes(defaults, normal)];
-  for (NSUInteger start = 2; start < text.length; start += 7) {
-    RNITSetStyle(text, NSMakeRange(start, 2), defaults, shifted);
+  NSString *value = wraps ? @"HHHHHH HHHHHH" : scriptFirst ? @"ggHHHHHH" : @"HHHHHH";
+  NSUInteger prefix = scriptFirst ? 2 : 0;
+  NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:value
+      attributes:RNITAttributes(defaults, @{})];
+  for (NSUInteger word = prefix; word < text.length; word += 7) {
+    RNITSetStyle(text, NSMakeRange(word, 6), defaults, normal);
+    RNITSetStyle(text, NSMakeRange(word + (scriptFirst ? 0 : 2), 2), defaults, shifted);
   }
-  // A separate color makes the underline distinguishable from the glyph and strike.
-  [text addAttribute:NSUnderlineColorAttributeName value:UIColor.redColor range:NSMakeRange(0, text.length)];
-  view.attributedText = text;
-  [view layoutIfNeeded];
+  NSMutableAttributedString *withoutUnderline = [text mutableCopy];
+  [withoutUnderline removeAttribute:NSUnderlineStyleAttributeName range:NSMakeRange(0, text.length)];
   NSLayoutManager *layout = view.layoutManager;
   NSTextContainer *container = view.textContainer;
-  [layout ensureLayoutForTextContainer:container];
 
+  // Compare two renders so the underline can inherit the same color as the glyphs.
   CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-  CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space,
-      kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+  CGContextRef renders[2];
+  for (int pass = 0; pass < 2; ++pass) {
+    view.attributedText = pass == 0 ? withoutUnderline : text;
+    [view layoutIfNeeded];
+    [layout ensureLayoutForTextContainer:container];
+    CGContextRef context = renders[pass] = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space,
+        kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGContextSetRGBFillColor(context, 1, 1, 1, 1);
+    CGContextFillRect(context, CGRectMake(0, 0, width, height));
+    CGContextTranslateCTM(context, 0, height);
+    CGContextScaleCTM(context, 1, -1);
+    UIGraphicsPushContext(context);
+    [layout drawGlyphsForGlyphRange:[layout glyphRangeForTextContainer:container] atPoint:CGPointZero];
+    UIGraphicsPopContext();
+  }
   CGColorSpaceRelease(space);
-  CGContextSetRGBFillColor(context, 1, 1, 1, 1);
-  CGContextFillRect(context, CGRectMake(0, 0, width, height));
-  CGContextTranslateCTM(context, 0, height);
-  CGContextScaleCTM(context, 1, -1);
-  UIGraphicsPushContext(context);
-  [layout drawGlyphsForGlyphRange:[layout glyphRangeForTextContainer:container] atPoint:CGPointZero];
-  UIGraphicsPopContext();
 
-  const uint8_t *pixels = CGBitmapContextGetData(context);
-  for (NSUInteger word = 0; word < text.length; word += 7) {
+  const uint8_t *glyphInk = CGBitmapContextGetData(renders[0]);
+  const uint8_t *underlinedInk = CGBitmapContextGetData(renders[1]);
+  for (NSUInteger word = prefix; word < text.length; word += 7) {
     for (NSUInteger run = 0; run < 3; ++run) {
       NSRange glyphs = [layout glyphRangeForCharacterRange:NSMakeRange(word + 2 * run, 2) actualCharacterRange:NULL];
       CGRect bounds = [layout boundingRectForGlyphRange:glyphs inTextContainer:container];
@@ -53,14 +61,14 @@ static void CheckScriptUnderlines(NSString *script, BOOL wraps, void (*check)(BO
       int glyphBottom = -1, underlineTop = -1;
       for (int y = CGRectGetMinY(line); y < CGRectGetMaxY(line) && y < height; ++y) {
         for (int x = ceil(CGRectGetMinX(bounds)) + 2; x < floor(CGRectGetMaxX(bounds)) - 2 && x < width; ++x) {
-          const uint8_t *pixel = pixels + 4 * (y * width + x);
-          if (pixel[0] < 90 && pixel[1] < 90 && pixel[2] < 90) glyphBottom = y;
-          if (underlineTop < 0 && pixel[0] > 180 && pixel[1] < 120 && pixel[2] < 120) underlineTop = y;
+          size_t greenChannel = 4 * (y * width + x) + 1;
+          if (glyphInk[greenChannel] < 130) glyphBottom = y;
+          if (underlineTop < 0 && glyphInk[greenChannel] - underlinedInk[greenChannel] > 60) underlineTop = y;
         }
       }
       int gap = underlineTop - glyphBottom;
-      NSString *label = [NSString stringWithFormat:@"%@ underline word %lu run %lu is close to its glyphs (gap %d)",
-          script, (unsigned long)word / 7, (unsigned long)run, gap];
+      NSString *label = [NSString stringWithFormat:@"%@ %@ underline line %lu run %lu follows its glyphs (gap %d)",
+          scriptFirst ? @"leading" : @"inner", script, (unsigned long)word / 7, (unsigned long)run, gap];
       check(glyphBottom >= 0 && underlineTop >= 0 && gap >= 1 && gap <= 5, label.UTF8String);
     }
   }
@@ -69,12 +77,15 @@ static void CheckScriptUnderlines(NSString *script, BOOL wraps, void (*check)(BO
     CGRect secondLine = [layout lineFragmentRectForGlyphAtIndex:secondWord effectiveRange:NULL];
     check(CGRectGetMinY(secondLine) > 0, "the script underline sample wraps to a second visual line");
   }
-  CGContextRelease(context);
+  CGContextRelease(renders[0]);
+  CGContextRelease(renders[1]);
 }
 
 void RNITRunTypographyTests(void (*check)(BOOL, const char *)) {
-  CheckScriptUnderlines(@"superscript", NO, check);
-  CheckScriptUnderlines(@"subscript", YES, check);
+  CheckScriptUnderlines(@"superscript", NO, NO, check);
+  CheckScriptUnderlines(@"superscript", YES, NO, check);
+  CheckScriptUnderlines(@"subscript", YES, NO, check);
+  CheckScriptUnderlines(@"subscript", NO, YES, check);
 
   NSDictionary *style = @{
     @"fontFamily": @"Helvetica Neue", @"fontWeight": @"700", @"italic": @YES,

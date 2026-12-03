@@ -1,5 +1,6 @@
 #import "RNITTextView.h"
 #import "RNITTextStorage.h"
+#import <CoreText/CoreText.h>
 
 @interface RNITLayoutManager : NSLayoutManager <NSLayoutManagerDelegate>
 @property (nonatomic, weak) RNITTextView *textView;
@@ -45,10 +46,43 @@
                  lineFragmentRect:(CGRect)lineRect
            lineFragmentGlyphRange:(NSRange)lineGlyphs
                   containerOrigin:(CGPoint)origin {
-  // TextKit supplies the line baseline. Use the run's glyph baseline, measured from the line bottom.
-  CGFloat runBaseline = CGRectGetHeight(lineRect) - [self locationForGlyphAtIndex:glyphs.location].y;
-  [super drawUnderlineForGlyphRange:glyphs underlineType:style baselineOffset:runBaseline
-                   lineFragmentRect:lineRect lineFragmentGlyphRange:lineGlyphs containerOrigin:origin];
+  __block BOOL hasShiftedBaseline = NO;
+  if (style == NSUnderlineStyleSingle) {
+    NSRange line = [self characterRangeForGlyphRange:lineGlyphs actualGlyphRange:NULL];
+    [self.textStorage enumerateAttribute:NSBaselineOffsetAttributeName inRange:line options:0
+                              usingBlock:^(NSNumber *offset, NSRange span, BOOL *stop) {
+      if (offset.doubleValue == 0) return;
+      hasShiftedBaseline = YES;
+      *stop = YES;
+    }];
+  }
+  if (!hasShiftedBaseline) {
+    [super drawUnderlineForGlyphRange:glyphs underlineType:style baselineOffset:baseline
+                     lineFragmentRect:lineRect lineFragmentGlyphRange:lineGlyphs containerOrigin:origin];
+    return;
+  }
+
+  // TextKit can anchor a continuous underline to its first styled run.
+  // Keep its glyph ranges and visual widths, but position the stroke from the glyph baseline.
+  NSUInteger index = [self characterIndexForGlyphAtIndex:glyphs.location];
+  NSDictionary *attributes = [self.textStorage attributesAtIndex:index effectiveRange:NULL];
+  UIFont *font = attributes[NSFontAttributeName];
+  CTFontRef metrics = (__bridge CTFontRef)font;
+  CGFloat thickness = CTFontGetUnderlineThickness(metrics);
+  CGFloat y = origin.y + CGRectGetMinY(lineRect) + [self locationForGlyphAtIndex:glyphs.location].y
+      - CTFontGetUnderlinePosition(metrics) - thickness / 2;
+  UIColor *color = attributes[NSUnderlineColorAttributeName] ?: attributes[NSForegroundColorAttributeName];
+  NSTextContainer *container = [self textContainerForGlyphAtIndex:glyphs.location effectiveRange:NULL];
+  CGContextRef context = UIGraphicsGetCurrentContext();
+  CGContextSaveGState(context);
+  [color setFill];
+  [self enumerateEnclosingRectsForGlyphRange:glyphs
+                     withinSelectedGlyphRange:NSMakeRange(NSNotFound, 0)
+                              inTextContainer:container
+                                   usingBlock:^(CGRect rect, BOOL *stop) {
+    UIRectFill(CGRectMake(origin.x + CGRectGetMinX(rect), y, CGRectGetWidth(rect), thickness));
+  }];
+  CGContextRestoreGState(context);
 }
 
 - (void)drawBackgroundForGlyphRange:(NSRange)glyphs atPoint:(CGPoint)origin {
