@@ -1,6 +1,25 @@
 # React Native Inline Text
 
-A native React Native input and read-only renderer for multiline text with inline styles. The 0.1.0 preview uses React Native 0.88 with Fabric.
+A native multiline rich text input and read-only renderer for iOS and Android. The 0.1.0 preview targets React Native 0.88 with Fabric.
+
+## Highlights
+
+- **One format for editing and display.** `RichTextInput` and `RichText` share `StyledText`, a plain string with style ranges and optional annotations. Your app can keep its own document model, toolbar, and undo history.
+- **Native typography.** Mix font families, sizes, weights, letter spacing, colors, highlights, bold, italic, underline, strikethrough, and superscript or subscript. Set line height and alignment per text region. On iOS, highlights follow the styled text across line wraps and underlines follow the baseline of superscript and subscript.
+- **Range-based edit events.** `onChange` reports replacements and style changes with UTF-16 ranges. Native IME composition stays in the input until commit. Await `flushEdits()` before saving the host document.
+- **Selection state for your toolbar.** `onSelectionStateChange` reports the effective typing style at the caret and identifies mixed styles in a selection. Set the caret and selection tint with `selectionColor` on iOS and Android API 29+.
+- **Stable IDs for links and inline tokens.** Link taps report the host ID. Atomic ranges keep the caret outside tokens such as variables and let users delete them as a unit. Identity annotations carry host IDs in edit payloads for reconciling document runs.
+- **Hooks for block editors.** Delegate Enter, Tab, Backspace at the start of a region, and HTML paste to the host. Use a view-local point to place the caret when opening an editor.
+
+## Install from GitHub
+
+Replace `COMMIT_SHA` with the commit you want to pin.
+
+```sh
+pnpm add "react-native-inline-text@github:huangbinjie/react-native-inline-text#COMMIT_SHA"
+```
+
+On iOS, install CocoaPods dependencies after updating the package, then rebuild the app.
 
 ## Data ownership
 
