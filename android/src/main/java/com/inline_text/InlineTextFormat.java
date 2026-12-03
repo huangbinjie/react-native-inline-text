@@ -183,7 +183,7 @@ final class InlineTextFormat {
         Range range = readRange(item.optJSONObject("range"), text);
         if (range == null || range.empty() || !(item.opt("id") instanceof String id)
             || !(item.opt("kind") instanceof String kind)
-            || (!"atomic".equals(kind) && !"link".equals(kind))) return null;
+            || (!"atomic".equals(kind) && !"link".equals(kind) && !"identity".equals(kind))) return null;
         for (Annotation existing : text.getSpans(range.start, range.end, Annotation.class)) {
           if (kind.equals(existing.kind)) return null;
         }

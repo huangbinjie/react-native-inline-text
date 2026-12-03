@@ -5,6 +5,7 @@ NSString *const RNITStyleAttribute = @"RNITInlineStyle";
 NSString *const RNITBackgroundAttribute = @"RNITInlineBackground";
 NSString *const RNITLinkAttribute = @"RNITLink";
 NSString *const RNITAtomicAttribute = @"RNITAtomic";
+NSString *const RNITIdentityAttribute = @"RNITIdentity";
 NSString *const RNITLineHeightAttribute = @"RNITLineHeight";
 
 NSDictionary *RNITDecodeObject(NSString *json) {
@@ -241,6 +242,7 @@ void RNITSetStyle(NSMutableAttributedString *text, NSRange range, NSDictionary *
     NSMutableDictionary *updated = [attributes mutableCopy];
     updated[RNITLinkAttribute] = existing[RNITLinkAttribute];
     updated[RNITAtomicAttribute] = existing[RNITAtomicAttribute];
+    updated[RNITIdentityAttribute] = existing[RNITIdentityAttribute];
     [text setAttributes:updated range:span];
   }];
   [text endEditing];
@@ -295,11 +297,13 @@ NSAttributedString *RNITDecodeText(NSString *json, NSDictionary *defaults) {
   for (id annotation in annotations) {
     if (![annotation isKindOfClass:NSDictionary.class]) return nil;
     NSString *kind = annotation[@"kind"];
-    NSString *attribute = [@"link" isEqual:kind] ? RNITLinkAttribute : [@"atomic" isEqual:kind] ? RNITAtomicAttribute : nil;
     NSString *identifier = annotation[@"id"];
     NSRange range = RNITDecodeRange(annotation[@"range"], text);
-    if (!attribute || ![identifier isKindOfClass:NSString.class] || !identifier.length ||
+    if (![kind isKindOfClass:NSString.class] || ![identifier isKindOfClass:NSString.class] || !identifier.length ||
         range.location == NSNotFound || !range.length) return nil;
+    NSString *attribute = (@{@"link": RNITLinkAttribute, @"atomic": RNITAtomicAttribute,
+                             @"identity": RNITIdentityAttribute})[kind];
+    if (!attribute) return nil;
     __block BOOL overlaps = NO;
     [result enumerateAttribute:attribute inRange:range options:0 usingBlock:^(id existing, NSRange span, BOOL *stop) {
       if (existing) overlaps = *stop = YES;
@@ -320,8 +324,9 @@ NSDictionary *RNITEncodeText(NSAttributedString *text, NSRange range) {
   }];
   NSMutableDictionary *content = [@{@"text": [text.string substringWithRange:range], @"styles": styles} mutableCopy];
   NSMutableArray *annotations = NSMutableArray.array;
-  for (NSString *attribute in @[RNITLinkAttribute, RNITAtomicAttribute]) {
-    NSString *kind = [attribute isEqualToString:RNITLinkAttribute] ? @"link" : @"atomic";
+  NSDictionary *kinds = @{RNITLinkAttribute: @"link", RNITAtomicAttribute: @"atomic", RNITIdentityAttribute: @"identity"};
+  for (NSString *attribute in @[RNITLinkAttribute, RNITAtomicAttribute, RNITIdentityAttribute]) {
+    NSString *kind = kinds[attribute];
     [text enumerateAttribute:attribute inRange:range options:0 usingBlock:^(NSString *identifier, NSRange span, BOOL *stop) {
       if (identifier) {
         NSRange relative = NSMakeRange(span.location - range.location, span.length);

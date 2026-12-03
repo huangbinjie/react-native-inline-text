@@ -175,6 +175,45 @@ public final class InlineTextInputTest {
   }
 
   @Test
+  public void identitySurvivesCompositionInsideItsRangeButExcludesEndpointInsertion() {
+    onUi(() -> {
+      String document = "{\"text\":\"abcd\",\"styles\":[],\"annotations\":["
+          + "{\"id\":\"wrapper\",\"kind\":\"identity\",\"range\":{\"start\":1,\"end\":3}},"
+          + "{\"id\":\"link\",\"kind\":\"link\",\"range\":{\"start\":0,\"end\":2}}]}";
+      Fixture fixture = new Fixture("{\"text\":\"initial\",\"styles\":[]}");
+      fixture.input.replaceContent(document, 2, 2);
+      JSONObject restored = fixture.events.get(0).optJSONObject("content");
+      assertEquals("abcd", restored.optString("text"));
+      assertEquals(2, restored.optJSONArray("annotations").length());
+      assertEquals(2, fixture.input.getSelectionStart());
+      fixture.events.clear();
+
+      InputConnection ime = fixture.connection();
+      ime.setComposingText("n", 1);
+      ime.setComposingText("ni", 1);
+      assertTrue(fixture.events.isEmpty());
+      ime.commitText("你", 1);
+      fixture.input.flushEdits(1);
+      JSONObject edit = fixture.events.get(0).optJSONObject("edit");
+      assertRange(edit.optJSONObject("range"), 2, 2);
+      JSONObject inserted = edit.optJSONObject("inserted");
+      assertEquals("你", inserted.optString("text"));
+      assertEquals(1, inserted.optJSONArray("annotations").length());
+      JSONObject annotation = inserted.optJSONArray("annotations").optJSONObject(0);
+      assertEquals("identity", annotation.optString("kind"));
+      assertEquals("wrapper", annotation.optString("id"));
+      assertRange(annotation.optJSONObject("range"), 0, 1);
+
+      fixture.input.select(4, 4);
+      ime.commitText("!", 1);
+      fixture.input.flushEdits(2);
+      JSONObject endpointEdit = fixture.events.get(2).optJSONObject("edit");
+      assertRange(endpointEdit.optJSONObject("range"), 4, 4);
+      assertFalse(endpointEdit.optJSONObject("inserted").has("annotations"));
+    });
+  }
+
+  @Test
   public void adjacentPiecesOfTheSameTokenDeleteAsOneRange() {
     onUi(() -> {
       Fixture fixture = new Fixture("{\"text\":\"xyz\",\"styles\":[],\"annotations\":["

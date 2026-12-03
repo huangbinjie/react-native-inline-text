@@ -4,6 +4,7 @@ FOUNDATION_EXPORT NSString *const RNITStyleAttribute;
 FOUNDATION_EXPORT NSString *const RNITBackgroundAttribute;
 FOUNDATION_EXPORT NSString *const RNITLinkAttribute;
 FOUNDATION_EXPORT NSString *const RNITAtomicAttribute;
+FOUNDATION_EXPORT NSString *const RNITIdentityAttribute;
 FOUNDATION_EXPORT NSString *const RNITLineHeightAttribute;
 
 FOUNDATION_EXPORT NSDictionary *RNITDecodeObject(NSString *json);
