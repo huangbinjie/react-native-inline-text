@@ -39,6 +39,18 @@
   [super setExtraLineFragmentRect:fragmentRect usedRect:usedRect textContainer:container];
 }
 
+- (void)drawUnderlineForGlyphRange:(NSRange)glyphs
+                    underlineType:(NSUnderlineStyle)style
+                   baselineOffset:(CGFloat)baseline
+                 lineFragmentRect:(CGRect)lineRect
+           lineFragmentGlyphRange:(NSRange)lineGlyphs
+                  containerOrigin:(CGPoint)origin {
+  // TextKit supplies the line baseline. Use the run's glyph baseline, measured from the line bottom.
+  CGFloat runBaseline = CGRectGetHeight(lineRect) - [self locationForGlyphAtIndex:glyphs.location].y;
+  [super drawUnderlineForGlyphRange:glyphs underlineType:style baselineOffset:runBaseline
+                   lineFragmentRect:lineRect lineFragmentGlyphRange:lineGlyphs containerOrigin:origin];
+}
+
 - (void)drawBackgroundForGlyphRange:(NSRange)glyphs atPoint:(CGPoint)origin {
   [super drawBackgroundForGlyphRange:glyphs atPoint:origin];
   UITextView *view = self.textView;
