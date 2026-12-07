@@ -6,6 +6,10 @@ export {
 } from './components/molecules/editor/core/context/RteDefinitionsContext';
 export { RteFontRuntimeProvider } from './components/molecules/editor/core/fonts/RteFontRuntimeContext';
 export {
+  RteProgressiveTailProvider,
+  type RteProgressiveTailProps,
+} from './components/molecules/editor/core/runtime/ViewBlockList';
+export {
   RteRecentColorsProvider,
   type RteRecentColorsStore,
 } from './components/molecules/editor/hooks/useEditorRecentColors';

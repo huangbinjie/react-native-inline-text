@@ -3,8 +3,22 @@
  * @date 2026-10-26
  * @description Bind read-only widgets to sibling runtimes and lay out adjacent widgets.
  */
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View, type ViewInstance } from 'react-native';
+import React, {
+  createContext,
+  memo,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  type StyleProp,
+  StyleSheet,
+  View,
+  type ViewInstance,
+  type ViewStyle,
+} from 'react-native';
 
 import { useViewportIntersection } from "../../../viewport/VisibilityViewport";
 
@@ -34,11 +48,13 @@ const ViewBlock = memo<ViewBlockProps>(function ViewBlock(props) {
   return renderBlock(block, index);
 });
 
-function ViewBlockListTail({
-  onReach,
-}: {
+export interface RteProgressiveTailProps {
+  /** Report a visible tail, or false when the host cannot track visibility. */
   onReach: (hasViewport: boolean) => void;
-}) {
+  style: StyleProp<ViewStyle>;
+}
+
+function ViewBlockListTail({ onReach, style }: RteProgressiveTailProps) {
   const ref = useRef<ViewInstance>(null);
   const { hasViewport, isVisible, measure } = useViewportIntersection(ref);
   useEffect(() => {
@@ -51,10 +67,16 @@ function ViewBlockListTail({
       collapsable={false}
       pointerEvents="none"
       onLayout={measure}
-      style={styles.preloadArea}
+      style={style}
     />
   );
 }
+
+const ProgressiveTailContext = createContext<
+  React.ComponentType<RteProgressiveTailProps>
+>(ViewBlockListTail);
+
+export const RteProgressiveTailProvider = ProgressiveTailContext.Provider;
 
 export function ViewBlockList({
   nodes,
@@ -69,6 +91,7 @@ export function ViewBlockList({
   renderBlock: RenderBlock;
   progressiveMount?: boolean;
 }) {
+  const ProgressiveTail = useContext(ProgressiveTailContext);
   const blocks = useMemo(
     () =>
       createViewBlockInstances(
@@ -102,8 +125,9 @@ export function ViewBlockList({
           </View>
         ))}
         {end < blocks.length && (
-          <ViewBlockListTail
+          <ProgressiveTail
             key={end}
+            style={styles.preloadArea}
             onReach={hasViewport =>
               setMountedCount(
                 hasViewport ? end + BLOCK_BATCH_SIZE : blocks.length,
@@ -132,8 +156,9 @@ export function ViewBlockList({
       ))}
       {mountedCount < blocks.length && (
         // Measure the new tail after each batch instead of reusing its old visibility.
-        <ViewBlockListTail
+        <ProgressiveTail
           key={mountedCount}
+          style={styles.preloadArea}
           onReach={hasViewport =>
             setMountedCount(
               hasViewport ? mountedCount + BLOCK_BATCH_SIZE : blocks.length,
