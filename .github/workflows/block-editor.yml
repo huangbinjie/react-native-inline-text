@@ -46,6 +46,7 @@ jobs:
           node scripts/lock-local-packs.cjs
           npm ci
           npm exec -- tsc --noEmit
+          npm exec -- jest --runInBand --no-watchman
       - name: Install CocoaPods
         working-directory: packages/react-native-block-editor/example
         run: |

@@ -29,6 +29,7 @@ cd example
 node scripts/lock-local-packs.cjs
 npm ci
 npm exec -- tsc --noEmit
+npm exec -- jest --runInBand --no-watchman
 bundle install
 bundle exec pod install --project-directory=ios
 npm run ios
