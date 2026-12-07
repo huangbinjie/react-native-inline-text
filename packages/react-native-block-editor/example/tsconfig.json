@@ -2,9 +2,27 @@
   "extends": "@react-native/typescript-config",
   "compilerOptions": {
     "paths": {
-      "@rte-test/*": ["./node_modules/react-native-block-editor/src/components/molecules/editor/*"]
-    }
+      "@rte-test/*": [
+        "./node_modules/react-native-block-editor/src/components/molecules/editor/*"
+      ],
+      "@test-harness/*": [
+        "./jest/*"
+      ],
+      "@package-test/*": [
+        "./node_modules/react-native-block-editor/src/*"
+      ]
+    },
+    "types": [
+      "jest",
+      "node"
+    ]
   },
-  "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["**/node_modules", "**/Pods"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/Pods"
+  ]
 }
