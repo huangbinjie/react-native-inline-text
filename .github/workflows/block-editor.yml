@@ -1,0 +1,59 @@
+name: Block Editor
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/react-native-block-editor/**'
+      - 'src/**'
+      - 'ios/**'
+      - 'ReactNativeInlineText.podspec'
+      - 'package.json'
+      - '.github/workflows/block-editor.yml'
+  pull_request:
+    paths:
+      - 'packages/react-native-block-editor/**'
+      - 'src/**'
+      - 'ios/**'
+      - 'ReactNativeInlineText.podspec'
+      - 'package.json'
+      - '.github/workflows/block-editor.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Pack Inline Text from the same checkout
+        run: npm pack --ignore-scripts --pack-destination packages/react-native-block-editor
+      - name: Pack Block Editor
+        working-directory: packages/react-native-block-editor
+        run: npm pack --ignore-scripts
+      - name: Install from tarballs and check types
+        working-directory: packages/react-native-block-editor/example
+        run: |
+          node scripts/lock-local-packs.cjs
+          npm ci
+          npm exec -- tsc --noEmit
+      - name: Install CocoaPods
+        working-directory: packages/react-native-block-editor/example
+        run: |
+          bundle install
+          bundle exec pod install --project-directory=ios
+      - name: Build the standalone example
+        working-directory: packages/react-native-block-editor/example
+        run: >-
+          xcodebuild -workspace ios/RteExample.xcworkspace -scheme RteExample
+          -configuration Release -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO build

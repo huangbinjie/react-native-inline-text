@@ -4,6 +4,8 @@ A native multiline rich text input and read-only renderer for iOS and Android. T
 
 Try the [formatting playground](https://huangbinjie.github.io/react-native-inline-text/).
 
+The full document editor lives in [React Native Block Editor](./packages/react-native-block-editor), a separate package built on Inline Text. It includes block editing, formatting controls, undo and redo, and a read-only renderer.
+
 ## Highlights
 
 - **One format for editing and display.** `RichTextInput` and `RichText` share `StyledText`, a plain string with style ranges and optional annotations. Your app can keep its own document model, toolbar, and undo history.

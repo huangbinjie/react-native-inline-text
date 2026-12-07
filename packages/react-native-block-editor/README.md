@@ -1,0 +1,59 @@
+# React Native Block Editor
+
+A native block rich-text editor and read-only renderer with an extensible Widget Registry. The preview targets React Native 0.88, React 19.3 and the iOS New Architecture.
+
+The default profile includes native text formatting, standard links, images and video, a carousel, columns, collapsible sections, tables, tabs, bookmarks and dividers. The host owns document persistence and supplies media uploads when local assets must survive beyond the current device. Existing remote assets do not require an upload service. An optional error provider can override the default native Alert.
+
+## Install from GitHub
+
+Pin both packages to the same commit that includes the block editor. pnpm supports installing the editor from its subdirectory.
+
+```sh
+ref=REVIEWED_COMMIT_SHA
+pnpm add "github:huangbinjie/react-native-inline-text#$ref" \
+  "github:huangbinjie/react-native-inline-text#$ref&path:/packages/react-native-block-editor"
+```
+
+Install the native peers listed in each manifest in the consuming app. Then install CocoaPods dependencies and rebuild iOS. For npm, clone the repository and pack both packages locally as shown below.
+
+## Run the iOS example
+
+The example installs the RTE tarball from this directory. It keeps the saved document in memory for the edit, preview and reopen flow.
+
+```sh
+# From the repository root, pack the native input alongside the block editor.
+npm pack --ignore-scripts --pack-destination packages/react-native-block-editor
+cd packages/react-native-block-editor
+npm pack --ignore-scripts
+cd example
+node scripts/lock-local-packs.cjs
+npm ci
+npm exec -- tsc --noEmit
+bundle install
+bundle exec pod install --project-directory=ios
+npm run ios
+```
+
+The example uses React Native Gesture Handler, Keyboard Controller, React Native Paper, React Navigation and the exported English i18next instance. Its Babel and Metro configs enable Worklets, SVG imports and the Zod export-namespace transform. In the input library repository the example installs the native package packed from the same checkout.
+
+## Connect an editor
+
+Use `RteDefinitionsProvider` with `defaultEditorWidgetDefinitions`. Place the editable surface under `RtePortalHost`; add `DrawerProvider` once at the app level for media edit dialogs. Supply `bodyJson` to `RichTextRenderer` for read-only preview. The example shows the complete provider tree.
+
+Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending media updates are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
+
+```tsx
+<RteErrorProvider showError={({ title, description }) => toast(title, description)}>
+  <RteDefinitionsProvider definitions={defaultEditorWidgetDefinitions}>
+    <RtePortalHost>
+      <RichTextEditor ref={editorRef} initialBodyJson={bodyJson} />
+    </RtePortalHost>
+  </RteDefinitionsProvider>
+</RteErrorProvider>
+```
+
+## Candidate status
+
+The standalone host keeps recent colors in memory, uses images' original URLs, and logs locally. The bundled SVGs come from Lucide. See the [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).
+
+The editor preview is available on GitHub for iOS integration review. The editor package is marked `UNLICENSED` while its license is under review. See the [file inventory](./RELEASE-INVENTORY.json) and [release checklist](./RELEASE-CHECKLIST.md).
