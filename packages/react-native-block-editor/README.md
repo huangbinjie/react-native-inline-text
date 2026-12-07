@@ -18,7 +18,7 @@ Install the native peers listed in each manifest in the consuming app. Then inst
 
 ## Run the iOS example
 
-The example installs the RTE tarball from this directory. It keeps the saved document in memory for the edit, preview and reopen flow.
+The example installs the RTE tarball from this directory. It keeps the saved document in memory for the edit, preview and reopen flow. Use Ruby 3.4 for the CocoaPods setup.
 
 ```sh
 # From the repository root, pack the native input alongside the block editor.
