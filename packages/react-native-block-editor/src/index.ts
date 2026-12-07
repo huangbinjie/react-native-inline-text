@@ -5,6 +5,10 @@ export {
   type RteWidgetDefinitions,
 } from './components/molecules/editor/core/context/RteDefinitionsContext';
 export { RteFontRuntimeProvider } from './components/molecules/editor/core/fonts/RteFontRuntimeContext';
+export {
+  RteRecentColorsProvider,
+  type RteRecentColorsStore,
+} from './components/molecules/editor/hooks/useEditorRecentColors';
 export { useRteError } from './components/molecules/editor/RteErrorProvider';
 export {
   useRteMediaUpload,

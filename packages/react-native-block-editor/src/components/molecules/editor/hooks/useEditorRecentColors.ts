@@ -14,7 +14,7 @@
  * 空字符串视为"无颜色"会被忽略。
  */
 import { isArray } from 'es-toolkit/compat';
-import { useCallback, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 
 import { MAX_RECENT_TEXT_COLORS } from "../core/text/constants";
 import { createStorage } from "../../../../utils/core/storage/storage";
@@ -26,15 +26,23 @@ const recentColorsStorage = createStorage<string[]>({
   namespace: 'editor',
 });
 
-function readInitialRecentColors(): string[] {
-  const stored = recentColorsStorage.get(RECENT_COLORS_STORAGE_KEY);
-
-  if (!isArray(stored)) {
-    return [];
-  }
-
-  return stored.slice(0, MAX_RECENT_TEXT_COLORS);
+export interface RteRecentColorsStore {
+  load: () => readonly string[] | null | undefined;
+  save: (colors: readonly string[]) => void;
 }
+
+const RecentColorsContext = createContext<RteRecentColorsStore>({
+  load: () => recentColorsStorage.get(RECENT_COLORS_STORAGE_KEY),
+  save: colors => {
+    if (colors.length) {
+      recentColorsStorage.set(RECENT_COLORS_STORAGE_KEY, [...colors]);
+    } else {
+      recentColorsStorage.remove(RECENT_COLORS_STORAGE_KEY);
+    }
+  },
+});
+
+export const RteRecentColorsProvider = RecentColorsContext.Provider;
 
 export interface UseEditorRecentColorsResult {
   recentColors: string[];
@@ -43,9 +51,11 @@ export interface UseEditorRecentColorsResult {
 }
 
 export function useEditorRecentColors(): UseEditorRecentColorsResult {
-  const [recentColors, setRecentColors] = useState<string[]>(() =>
-    readInitialRecentColors(),
-  );
+  const store = useContext(RecentColorsContext);
+  const [recentColors, setRecentColors] = useState<string[]>(() => {
+    const colors = store.load();
+    return isArray(colors) ? colors.slice(0, MAX_RECENT_TEXT_COLORS) : [];
+  });
 
   const pushRecentColor = useCallback((color: string) => {
     const trimmed = color.trim();
@@ -58,11 +68,11 @@ export function useEditorRecentColors(): UseEditorRecentColorsResult {
       const deduplicated = current.filter(item => item !== trimmed);
       const next = [trimmed, ...deduplicated].slice(0, MAX_RECENT_TEXT_COLORS);
 
-      recentColorsStorage.set(RECENT_COLORS_STORAGE_KEY, next);
+      store.save(next);
 
       return next;
     });
-  }, []);
+  }, [store]);
 
   const clearRecentColors = useCallback(() => {
     setRecentColors(current => {
@@ -70,11 +80,11 @@ export function useEditorRecentColors(): UseEditorRecentColorsResult {
         return current;
       }
 
-      recentColorsStorage.remove(RECENT_COLORS_STORAGE_KEY);
+      store.save([]);
 
       return [];
     });
-  }, []);
+  }, [store]);
 
   return {
     recentColors,

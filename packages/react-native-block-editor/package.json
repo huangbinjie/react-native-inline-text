@@ -50,6 +50,7 @@
     ".": "./src/index.ts",
     "./package.json": "./package.json",
     "./runtime": "./src/components/molecules/editor/runtime.ts",
+    "./viewport": "./src/components/molecules/viewport/VisibilityViewport.tsx",
     "./editor/constants": "./src/components/molecules/editor/constants.ts",
     "./editor/core/adjacentBlockLayout": "./src/components/molecules/editor/core/adjacentBlockLayout.ts",
     "./editor/core/BlockLoadingOverlay": "./src/components/molecules/editor/core/BlockLoadingOverlay.tsx",

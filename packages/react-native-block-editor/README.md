@@ -40,7 +40,7 @@ The example uses React Native Gesture Handler, Keyboard Controller, React Native
 
 Use `RteDefinitionsProvider` with `defaultEditorWidgetDefinitions`. Place the editable surface under `RtePortalHost`; add `DrawerProvider` once at the app level for media edit dialogs. Supply `bodyJson` to `RichTextRenderer` for read-only preview. The example shows the complete provider tree.
 
-Import editors, renderers, and providers from `react-native-block-editor`. Custom widgets can import their registration helpers and hooks from `react-native-block-editor/runtime`. The package also declares explicit `/editor/` subpaths for hosts that use lower-level editor modules.
+Import editors, renderers, and providers from `react-native-block-editor`. Custom widgets can import their registration helpers and hooks from `react-native-block-editor/runtime`. The package also declares explicit `/editor/` subpaths for hosts that use lower-level editor modules. Use `react-native-block-editor/viewport` for scroll containers that coordinate progressive rendering. Hosts can supply a recent-colors store through `RteRecentColorsProvider`.
 
 Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending media updates are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
 
