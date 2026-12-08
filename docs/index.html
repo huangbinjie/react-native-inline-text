@@ -3,11 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Try the formatting playground for React Native Inline Text, a native rich text input and renderer for iOS and Android.">
+    <meta name="description" content="Try block editing and inline formatting in the React Native Inline Text playground.">
     <meta name="theme-color" content="#f7f3ec">
     <title>Inline Text · React Native</title>
     <link rel="stylesheet" href="./styles.css">
+    <link rel="stylesheet" href="./block-playground.css">
     <script src="./playground.js" type="module"></script>
+    <script src="./block-playground.js?v=2" type="module"></script>
   </head>
   <body>
     <header class="shell top">
@@ -15,26 +17,72 @@
         <span class="mark" aria-hidden="true">A<span></span></span>
         Inline Text
       </a>
-      <a class="repo" href="https://github.com/huangbinjie/react-native-inline-text">
-        GitHub <span aria-hidden="true">↗</span>
-      </a>
+      <nav class="playground-nav" aria-label="Playground navigation">
+        <a href="#formatting">Inline formatting</a>
+        <a class="repo" href="https://github.com/huangbinjie/react-native-inline-text">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
     </header>
 
     <main class="shell">
       <section class="intro" aria-labelledby="page-title">
         <div>
-          <p class="platforms">React Native 0.88 <span>·</span> Fabric</p>
-          <h1 id="page-title">Rich text, <em>inline.</em></h1>
+          <h1 id="page-title">Block editor <em>playground.</em></h1>
         </div>
         <p class="lead">
-          Native text input and rendering for iOS and Android. Select a range in the
-          browser demo and watch its formatting update in the preview.
+          Edit inside the phone. Press Enter to start a new block, or click beside an image to write before or after it.
         </p>
       </section>
 
-      <section class="playground" aria-labelledby="playground-title">
+      <section class="block-playground" aria-label="Block editor and extension example">
+        <div class="device-stage">
+          <section class="phone" id="phone-preview" aria-label="Phone editor">
+            <div class="phone-status" aria-hidden="true">
+              <span>9:41</span><span class="phone-island"></span><span class="phone-battery"></span>
+            </div>
+            <header class="phone-header">
+              <span class="phone-title">Field Notes</span>
+              <div class="phone-tabs" role="group" aria-label="Document mode">
+                <button type="button" data-mode="edit" aria-pressed="true">Edit</button>
+                <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
+              </div>
+            </header>
+            <div class="phone-document" id="phone-document" aria-label="Document"></div>
+            <div class="phone-actions" id="phone-actions">
+              <div class="insert-popover" id="block-insert-options" role="group" aria-label="Blocks to insert" hidden></div>
+              <div class="insert-popover" id="block-format-options" role="group" aria-label="Text block formats" hidden></div>
+              <div class="phone-toolbar" role="toolbar" aria-label="Block editing">
+                <button class="insert-trigger" id="block-insert" type="button" aria-label="Insert block" aria-expanded="false" aria-controls="block-insert-options">
+                  <span aria-hidden="true">+</span> Insert
+                </button>
+                <button class="phone-tool format-trigger" id="block-format" type="button" aria-expanded="false" aria-controls="block-format-options">Format</button>
+                <button class="phone-tool bold" type="button" data-inline-format="bold" aria-label="Bold" aria-pressed="false">B</button>
+                <button class="phone-tool italic" type="button" data-inline-format="italic" aria-label="Italic" aria-pressed="false">I</button>
+                <button class="phone-tool underline" type="button" data-inline-format="underline" aria-label="Underline" aria-pressed="false">U</button>
+              </div>
+            </div>
+            <div class="phone-home" aria-hidden="true"></div>
+          </section>
+        </div>
+        <aside class="widget-example" aria-labelledby="widget-example-title">
+          <h2 id="widget-example-title">Build a custom block</h2>
+          <p>Register a component as a Widget and give it an Insert menu entry. Try <strong>Callout</strong> in the phone to see the example in the document.</p>
+          <div class="code-panel">
+            <div class="code-header">
+              <span>CalloutExample.tsx</span>
+              <button type="button" id="copy-widget-code" disabled>Copy</button>
+            </div>
+            <pre tabindex="0" aria-label="Read-only React Native example"><code id="widget-code"></code></pre>
+          </div>
+          <a class="widget-doc-link" href="https://github.com/huangbinjie/react-native-inline-text/tree/main/packages/react-native-block-editor#connect-an-editor">React Native integration <span aria-hidden="true">↗</span></a>
+          <span class="visually-hidden" id="block-announcement" role="status"></span>
+        </aside>
+      </section>
+
+      <section class="playground" id="formatting" aria-labelledby="playground-title">
         <div class="playground-header">
-          <h2 id="playground-title">Formatting playground</h2>
+          <h2 id="playground-title">Inline formatting playground</h2>
           <button class="reset" id="reset" type="button">Reset</button>
         </div>
         <div class="toolbar" id="toolbar" role="group" aria-label="Text formatting">

@@ -1,0 +1,65 @@
+/** Browser Playground example by huangbinjie
+ *  7148809+huangbinjie@users.noreply.github.com · 2026-12-07
+ */
+import { Text, View } from 'react-native';
+import {
+  defaultEditorWidgetDefinitions,
+  RichTextEditor,
+  RteDefinitionsProvider,
+  RtePortalHost,
+} from 'react-native-block-editor';
+import {
+  createRteWidgetDefinition,
+  RteText,
+  type RteBusinessWidgetData,
+  useRteWidget,
+} from 'react-native-block-editor/runtime';
+
+const callout = createRteWidgetDefinition({
+  key: 'callout',
+  wireType: 'callout',
+  component: Callout,
+  insert: {
+    key: 'callout',
+    group: 'tools',
+    label: 'Callout',
+    description: 'Insert a highlighted note',
+    icon: () => <Text>✦</Text>,
+    sourceNode: {
+      type: 'callout',
+      children: [{ type: 'katana-paragraph', children: [
+        { type: 'extended-text', text: 'Something worth remembering.' },
+      ] }],
+    },
+  },
+});
+
+const definitions = [...defaultEditorWidgetDefinitions, callout];
+
+export function Editor() {
+  return (
+    <RteDefinitionsProvider definitions={definitions}>
+      <RtePortalHost>
+        <RichTextEditor />
+      </RtePortalHost>
+    </RteDefinitionsProvider>
+  );
+}
+
+function Callout() {
+  const { node, edit } = useRteWidget<
+    RteBusinessWidgetData['sourceNode'], RteBusinessWidgetData
+  >();
+  const content = { kind: 'nodes', nodes: node.children ?? [] } as const;
+  return (
+    <View style={{ backgroundColor: '#f5eada', padding: 12 }}>
+      {edit ? (
+        <RteText mode="edit" content={content} onChange={({ nodes }, options) => {
+          edit.updateData(({ sourceNode }) => ({
+            sourceNode: { ...sourceNode, children: nodes },
+          }), options);
+        }} />
+      ) : <RteText mode="view" content={content} />}
+    </View>
+  );
+}
