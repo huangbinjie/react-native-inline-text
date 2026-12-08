@@ -1,37 +1,14 @@
 {
-  "name": "react-native-inline-text",
-  "version": "0.1.0",
-  "license": "MIT",
-  "description": "Native inline rich-text editing and rendering for React Native",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/huangbinjie/react-native-inline-text.git"
-  },
-  "main": "src/index.tsx",
-  "types": "src/index.tsx",
-  "files": ["src", "ios", "android/build.gradle", "android/src/main", "ReactNativeInlineText.podspec"],
+  "name": "react-native-inline-text-workspace",
+  "private": true,
+  "packageManager": "pnpm@10.25.0",
   "scripts": {
-    "test:ios": "bash tests/ios/run.sh",
-    "typecheck": "tsc --noEmit"
-  },
-  "peerDependencies": {
-    "react": "^19.3.0",
-    "react-native": "^0.88.0"
+    "typecheck": "pnpm --filter react-native-inline-text typecheck",
+    "test:ios": "pnpm --filter react-native-inline-text test:ios"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "typescript": "~5.9.3"
-  },
-  "codegenConfig": {
-    "name": "InlineTextSpec",
-    "type": "components",
-    "jsSrcsDir": "src",
-    "android": { "javaPackageName": "com.inline_text" },
-    "ios": {
-      "componentProvider": {
-        "RNITTextInput": "RNITTextInputComponentView",
-        "RNITText": "RNITTextComponentView"
-      }
-    }
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.0"
   }
 }

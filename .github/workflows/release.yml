@@ -34,7 +34,7 @@ jobs:
       - name: Verify the release tag
         shell: bash
         run: |
-          version=$(node -p 'require("./package.json").version')
+          version=$(node -p 'require("./packages/react-native-inline-text/package.json").version')
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || "$GITHUB_REF_NAME" != "v$version" ]]; then
             echo "Expected a stable release tag matching package.json (v$version)." >&2
             exit 1
@@ -44,6 +44,7 @@ jobs:
             exit 1
           fi
       - run: npm publish --access public
+        working-directory: packages/react-native-inline-text
 
   release:
     name: Create GitHub Release

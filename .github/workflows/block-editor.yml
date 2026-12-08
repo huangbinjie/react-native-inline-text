@@ -5,18 +5,12 @@ on:
     branches: [main]
     paths:
       - 'packages/react-native-block-editor/**'
-      - 'src/**'
-      - 'ios/**'
-      - 'ReactNativeInlineText.podspec'
-      - 'package.json'
+      - 'packages/react-native-inline-text/**'
       - '.github/workflows/block-editor.yml'
   pull_request:
     paths:
       - 'packages/react-native-block-editor/**'
-      - 'src/**'
-      - 'ios/**'
-      - 'ReactNativeInlineText.podspec'
-      - 'package.json'
+      - 'packages/react-native-inline-text/**'
       - '.github/workflows/block-editor.yml'
   workflow_dispatch:
 
@@ -36,7 +30,7 @@ jobs:
           node-version: '22'
           package-manager-cache: false
       - name: Pack Inline Text from the same checkout
-        run: npm pack --ignore-scripts --pack-destination packages/react-native-block-editor
+        run: npm pack ./packages/react-native-inline-text --ignore-scripts --pack-destination packages/react-native-block-editor
       - name: Pack Block Editor
         working-directory: packages/react-native-block-editor
         run: |

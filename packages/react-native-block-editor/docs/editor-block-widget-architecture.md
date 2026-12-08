@@ -7,7 +7,7 @@
 | 应用宿主 | 提供初始文档、保存、草稿、字体服务和节点定义。实现工具栏与抽屉。 | [独立示例](../example/App.tsx)、[宿主控件](../src/controls.ts) |
 | 编辑与预览 | 管理文档、选区、历史、布局、Registry 分发和保存准备。 | [RichTextEditor](../src/components/molecules/editor/RichTextEditor.tsx)、[RichTextRenderer](../src/components/molecules/editor/view/RichTextRenderer.tsx) |
 | Widget | 声明节点协议、编解码、组件及编辑行为。使用运行时接口访问本块和子文档。 | [runtime](../src/components/molecules/editor/runtime.ts)、[Widget 类型](../src/components/molecules/editor/core/registry/types.ts) |
-| 原生文本 | 编辑和显示带样式的文本，处理输入法、光标、选区及行框测量。 | [InlineTextInput](../src/components/molecules/editor/core/text/InlineTextInput.tsx)、[React Native Inline Text](../../../README.md) |
+| 原生文本 | 编辑和显示带样式的文本，处理输入法、光标、选区及行框测量。 | [InlineTextInput](../src/components/molecules/editor/core/text/InlineTextInput.tsx)、[React Native Inline Text](../../react-native-inline-text/README.md) |
 
 应用通过 `RteDefinitionsProvider` 提供 definitions。编辑器和预览分别据此创建 Registry，编辑器内部的子文档复用父级 Registry 和历史。应用可以为独立预览传入 `RichTextRenderer.widgetDefinitions`。
 

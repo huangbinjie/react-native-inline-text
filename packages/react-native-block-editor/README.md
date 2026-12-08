@@ -10,7 +10,7 @@ Pin both packages to the same commit that includes the block editor. pnpm suppor
 
 ```sh
 ref=REVIEWED_COMMIT_SHA
-pnpm add "github:huangbinjie/react-native-inline-text#$ref" \
+pnpm add "github:huangbinjie/react-native-inline-text#$ref&path:/packages/react-native-inline-text" \
   "github:huangbinjie/react-native-inline-text#$ref&path:/packages/react-native-block-editor"
 ```
 
@@ -22,7 +22,7 @@ The example installs the RTE tarball from this directory. It keeps the saved doc
 
 ```sh
 # From the repository root, pack the native input alongside the block editor.
-npm pack --ignore-scripts --pack-destination packages/react-native-block-editor
+npm pack ./packages/react-native-inline-text --ignore-scripts --pack-destination packages/react-native-block-editor
 cd packages/react-native-block-editor
 npm pack --ignore-scripts
 cd example

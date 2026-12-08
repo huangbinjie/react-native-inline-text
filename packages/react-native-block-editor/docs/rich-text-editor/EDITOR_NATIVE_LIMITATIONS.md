@@ -13,4 +13,4 @@
 
 UIKit 的真实光标、行高、软换行、输入法组合输入与选区菜单要在 iOS 模拟器或实机验证。Jest 适合验证文档投影、操作命令和保存结果。对修改原生边界的版本，应验证输入、格式、撤销和重做，并检查最新保存的 JSON 与重开状态。
 
-参见 [原生输入适配](../../src/components/molecules/editor/core/text/InlineTextInput.tsx) 和 [React Native Inline Text](../../../../README.md)。
+参见 [原生输入适配](../../src/components/molecules/editor/core/text/InlineTextInput.tsx) 和 [React Native Inline Text](../../../react-native-inline-text/README.md)。

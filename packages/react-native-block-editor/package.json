@@ -4,6 +4,11 @@
   "private": true,
   "license": "MIT",
   "description": "Native block rich-text editor for React Native",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huangbinjie/react-native-inline-text.git",
+    "directory": "packages/react-native-block-editor"
+  },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "react-native": "./src/index.ts",

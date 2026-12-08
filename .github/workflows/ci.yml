@@ -48,4 +48,4 @@ jobs:
           fi
           xcrun simctl bootstatus "$device" -b
           pnpm test:ios "$device"
-      - run: npm pack --dry-run
+      - run: npm pack ./packages/react-native-inline-text --dry-run
