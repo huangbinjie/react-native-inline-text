@@ -3,7 +3,7 @@
  * @date 2026-10-12
  * @description Keep the text core independent from concrete external widgets.
  */
-import { readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import path from 'path';
 import { collectFontRequests } from 'react-native-block-editor/editor/core/fonts/collectFontRequests';
 import { createDefaultWidgetRegistry } from 'react-native-block-editor/editor/core/registerTextWidgets';
@@ -17,7 +17,6 @@ import { buildRichTextNodesFromEditorBlock } from '@rte-test/edit/utils/serializ
 import { createEditorBlocksFromBodyJson } from '@rte-test/serialization/deserialization';
 
 import { createEditorWidgetRegistry } from "@test-harness/rteRegistry";
-import { createImageBlock } from "@package-test/components/molecules/editor-widgets/media/mediaBlockFactory";
 
 const packageSource = path.join(
   path.dirname(require.resolve('react-native-block-editor/package.json')),
@@ -197,27 +196,15 @@ describe('editor extension boundary', () => {
     expect(violations.map(file => path.relative(root, file))).toEqual([]);
   });
 
-  it('keeps Post sources, action UI and media transport outside the default media modules', () => {
-    const widgets = widgetsRoot;
-    const violations = ['media', 'structure/media-carousel']
-      .flatMap(directory => sourceFiles(path.join(widgets, directory)))
-      .flatMap(file =>
-        ts
-          .preProcessFile(readFileSync(file, 'utf8'), true)
-          .importedFiles.map(reference => reference.fileName)
-          .filter(name =>
-            /(?:^|\/)(post-rte|hooks\/(?:posts|image\/useUpload|useNotification)|constants\/errorMessages|services\/(?:mediaUpload|app-terminal\/posts)|cta)\b/.test(
-              name,
-            ),
-          )
-          .map(name => `${path.relative(widgets, file)}: ${name}`),
-      );
-    expect(violations).toEqual([]);
+  it('ships only text widget modules', () => {
+    expect(readdirSync(widgetsRoot).sort()).toEqual(['defaultWidgetDefinitions.ts', 'text']);
+    expect(existsSync(path.join(widgetsRoot, 'structure'))).toBe(false);
+    expect(existsSync(path.join(widgetsRoot, 'media'))).toBe(false);
   });
 
   it('keeps Post navigation outside the default link and text modules', () => {
     const widgets = widgetsRoot;
-    const violations = ['structure/link', 'text']
+    const violations = ['text']
       .flatMap(directory => sourceFiles(path.join(widgets, directory)))
       .flatMap(file =>
         ts
@@ -433,16 +420,10 @@ describe('editor extension boundary', () => {
       'list',
       'text',
       'link',
-      'media',
-      'horizontalrule',
-      'layout-container',
-      'collapsible-container',
-      'katana-table',
     ]) {
       expect(
         application.getViewByWireType(type, {
           type,
-          mediaType: type === 'media' ? 'IMAGE' : undefined,
         }),
       ).toBeDefined();
     }
@@ -489,26 +470,26 @@ describe('editor extension boundary', () => {
 
   it('preserves HTML adapters when cloning a caller registry', () => {
     const application = createEditorWidgetRegistry();
-    expect(application.getHtmlRenderers().img).toBeDefined();
-    expect(application.clone().getHtmlRenderers().img).toBe(
-      application.getHtmlRenderers().img,
+    application.registerHtmlRenderers({ 'fixture-widget': () => null });
+    expect(application.getHtmlRenderers()['fixture-widget']).toBeDefined();
+    expect(application.clone().getHtmlRenderers()['fixture-widget']).toBe(
+      application.getHtmlRenderers()['fixture-widget'],
     );
   });
 });
 
-it('requires a definition to encode typed media instead of guessing a wire node in core', () => {
-  expect(() =>
-    buildRichTextNodesFromEditorBlock(createImageBlock('file:///photo.jpg')),
-  ).toThrow('Widget must be registered before encoding');
+it('requires a definition to encode an external block', () => {
+  const block = { id: 'fixture', widgetKey: 'fixture', data: { payload: 'hello' } };
+  expect(() => buildRichTextNodesFromEditorBlock(block)).toThrow(
+    'Widget must be registered before encoding',
+  );
   const registry = createEditorWidgetRegistry();
-  expect(
-    buildRichTextNodesFromEditorBlock(
-      createImageBlock('file:///photo.jpg'),
-      registry,
-    )[0],
-  ).toMatchObject({
-    type: 'media',
-    mediaType: 'IMAGE',
-    src: 'file:///photo.jpg',
+  registry.register(createRteWidgetDefinition({
+    key: 'fixture', wireType: 'fixture-node', kind: 'block',
+    component: () => null,
+    encode: (data: { payload: string }) => ({ type: 'fixture-node', payload: data.payload }),
+  }));
+  expect(buildRichTextNodesFromEditorBlock(block, registry)[0]).toMatchObject({
+    type: 'fixture-node', payload: 'hello',
   });
 });

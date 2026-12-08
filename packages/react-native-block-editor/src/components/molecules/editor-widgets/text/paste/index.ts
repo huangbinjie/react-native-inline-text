@@ -14,8 +14,6 @@
  * 编辑器内部的 block 结构：
  * - 文本片段（含 BIUS / color / link inline 装饰）→ `EditorTextBlock`
  * - 段落级 heading（`<h1>`..`<h6>`）→ `EditorTextBlock` 带 heading 字段
- * - 图片（`<img src="..">`）→ `EditorImageBlock`
- * - 视频（`<video src="..">`）→ `EditorVideoBlock`
  * - 列表（`<ul>/<ol>` 内 `<li>` 序列）→ 连续 `EditorTextBlock` 带 listType
  *   （**渲染**仍由 React 自实现 marker 承担，与 typing/Enter 切换 list 同源）
  *
@@ -26,7 +24,7 @@
  *
  * - `parseEnrichedHtmlToTextBlock`：**单块** native EnrichedInput onChangeHtml
  *   回流解析，假设输入是单个 `<p>/<h1>/<blockquote>`。
- * - `parsePasteHtmlToBlocks`：**多块** 粘贴流，可包含 `<img>` / `<ul>` / 多段落。
+ * - `parsePasteHtmlToBlocks`：**多块** 粘贴流，可包含 `<ul>` / 多段落。
  *
  * ## 上层语义
  *
@@ -64,8 +62,7 @@ export interface ParsePasteHtmlResult {
   blocks: EditorBlock<unknown>[];
 
   /**
-   * 是否包含需要上传的 media block（image / video）。dataURI/blob URI 必须
-   * 异步上传完毕才能 round-trip 持久化。
+   * Generic paste adapter contract; the default text adapter never emits media.
    */
   hasMedia: boolean;
 }
@@ -109,9 +106,7 @@ export function parsePasteHtmlToBlocks(
   const nodes = parseBlockTokens(tokens, fallbackStyle);
   const blocks = nodesToBlocks(nodes, fallbackStyle);
 
-  const hasMedia = blocks.some(
-    b => b.widgetKey === 'image' || b.widgetKey === 'video',
-  );
+  const hasMedia = false;
 
   const isInlineOnly =
     blocks.length === 1 &&

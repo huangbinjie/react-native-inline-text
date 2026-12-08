@@ -13,7 +13,7 @@ import { buildInlineRunNodes } from '../../editor/core/text/inlineRunSerializati
 import type { EditorTextRun, EditorTextStyle } from '../../editor/edit/types';
 import type { RichTextNode } from '../../editor/types';
 import { parseCssDeclarations } from '../../editor/utils/textStyles';
-import { withLinkContainers } from '../structure/link/linkCodec';
+import { withLinkContainers } from './linkCodec';
 import { hasHeadingTypographyOverride } from './headingSource';
 import {
   buildInlineNodeFromRun,

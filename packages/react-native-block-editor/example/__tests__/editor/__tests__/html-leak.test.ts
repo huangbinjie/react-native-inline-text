@@ -15,8 +15,9 @@ import {
 } from '@package-test/components/molecules/editor-widgets/text/nativeTextCodec';
 import { createTextBlock } from '@package-test/components/molecules/editor-widgets/text/textBlockFactory';
 
+import { createRteWidgetDefinition } from 'react-native-block-editor/editor/core/registry/createRteWidgetDefinition';
+
 import { createEditorWidgetRegistry } from '../../../jest/rteRegistry';
-import { createImageBlock } from '@package-test/components/molecules/editor-widgets/media/mediaBlockFactory';
 
 function findHtmlLeak(nodes: any[]): string | null {
   for (const node of nodes) {
@@ -32,12 +33,17 @@ function findHtmlLeak(nodes: any[]): string | null {
 }
 
 describe('HTML leak bug investigation', () => {
-  it('empty block after image: no HTML in bodyJson', () => {
+  it('empty block after an unknown external block: no HTML in bodyJson', () => {
     const emptyBlock = createTextBlock('');
-    const imageBlock = createImageBlock();
+    const imageBlock = { id: 'fixture', widgetKey: 'fixture', data: {} };
+    const registry = createEditorWidgetRegistry();
+    registry.register(createRteWidgetDefinition({
+      key: 'fixture', wireType: 'fixture', kind: 'block', component: () => null,
+      encode: () => ({ type: 'fixture' }),
+    }));
     const bodyJson = buildEditorBodyJson(
       [imageBlock, emptyBlock],
-      createEditorWidgetRegistry(),
+      registry,
     );
     const parsed = JSON.parse(bodyJson);
 

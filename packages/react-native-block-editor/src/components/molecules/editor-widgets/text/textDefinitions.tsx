@@ -30,7 +30,6 @@ import type {
 import { hasNativeInlineChildren } from '../../editor/core/text/inlineTextNodes';
 import { mergeInlineContextNode } from '../../editor/utils/textStyles';
 import { renderRichTextBlockNode } from '../../editor/view/renderers/renderBlockNodes';
-import { getBookmarkParagraphSelectionMenu } from '../structure/bookmark/bookmarkSelectionMenu';
 import { Paragraph } from './Paragraph';
 import { TextBlockFrame } from './TextBlockFrame';
 import { TextContainerWidget } from './TextContainerWidget';
@@ -293,7 +292,6 @@ const textContainer = createRteWidgetDefinition({
   key: 'text-container',
   wireType: 'internal-text-container',
   component: TextContainerWidget,
-  selectionMenu: getBookmarkParagraphSelectionMenu,
   selectionControls: () => ({ dragHandle: true }),
 });
 

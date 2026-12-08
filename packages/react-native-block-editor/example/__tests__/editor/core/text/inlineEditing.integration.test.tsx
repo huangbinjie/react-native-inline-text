@@ -23,7 +23,7 @@ import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/core
 import { EditorInsertBlockDrawer } from 'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer';
 import * as documentSerialization from 'react-native-block-editor/editor/serialization/serialize';
 import type { RichTextNode } from 'react-native-block-editor/editor/types';
-import { RteText, SortableBlockList } from 'react-native-block-editor/runtime';
+import { RteText } from 'react-native-block-editor/runtime';
 
 import type { ReactTestInstance } from 'react-test-renderer';
 import { projectInputContent } from '@rte-test/core/text/inlineTextInputCodec';
@@ -34,7 +34,6 @@ import {
   act,
   fireEvent as nativeFireEvent,
   render,
-  within,
 } from '@testing-library/react-native';
 
 import { HEADING_TEXT_STYLE_MAP } from '@package-test/components/molecules/editor-widgets/text/headingConstants';
@@ -42,7 +41,8 @@ import type { EditorTextBlock } from '@package-test/components/molecules/editor-
 
 import { createEditorWidgetRegistry } from '@test-harness/rteRegistry';
 import { withPortalHost } from '@test-harness/rteRender';
-import { defaultEditorWidgetDefinitions as editorWidgetDefinitions } from 'react-native-block-editor';
+import { externalLinkFixture } from '@test-harness/externalWidgetFixtures';
+import { defaultEditorWidgetDefinitions } from 'react-native-block-editor';
 
 jest.mock(
   'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer',
@@ -202,8 +202,9 @@ const paragraph = (children: RichTextNode[]): RichTextNode => ({
 });
 const body = (nodes: RichTextNode[]) =>
   JSON.stringify({ root: { type: 'root', children: nodes } });
+const editorWidgetDefinitions = [...defaultEditorWidgetDefinitions, externalLinkFixture];
 const imageLink: RichTextNode = {
-  type: 'link',
+  type: 'fixture-link-block',
   url: 'https://example.com/details',
   futureLink: { keep: true },
   children: [
@@ -367,11 +368,11 @@ it('restores stored draft data into block instances and saves the restored order
   ).toEqual(['Draft first', 'Draft second']);
 });
 
-it('passes the editing block instance to its read-only embed projection', () => {
+it('passes the editing block instance to its registered external projection', () => {
   let projected: ReturnType<typeof useRteWidget>['currentBlock'];
   function Probe() {
-    const { currentBlock, mode } = useRteWidget();
-    if (mode === 'view') projected = currentBlock;
+    const { currentBlock } = useRteWidget();
+    projected = currentBlock;
     return null;
   }
   const definitions = [
@@ -386,7 +387,7 @@ it('passes the editing block instance to its read-only embed projection', () => 
     <RteDefinitionsProvider definitions={definitions}>
       <RichTextEditor
         initialBodyJson={body([
-          { type: 'embed', sourceNode: { type: 'instance-projection-probe' } },
+          { type: 'instance-projection-probe' },
         ])}
         autoFocusEmpty={false}
       />
@@ -568,92 +569,6 @@ it('applies heading overrides to the styled text without leaking into the next r
   expect(inherited.style).toContain('font-weight: 700');
 });
 
-it.each(['Enter', 'Insert'])(
-  'keeps unrelated inputs quiet after %s',
-  async action => {
-    // The shared setup returns fresh objects on each render. Match the native
-    // hooks here so the probe measures editor invalidation, not mock churn.
-    jest
-      .spyOn(jest.requireMock('react-native-reanimated'), 'useSharedValue')
-      .mockImplementation(function useStableSharedValue(value: unknown) {
-        return React.useRef({ value }).current;
-      });
-    jest
-      .spyOn(jest.requireMock('react-native-gesture-handler'), 'usePanGesture')
-      .mockImplementation(function useStablePanGesture(config: unknown) {
-        return React.useMemo(() => ({}), [config]);
-      });
-    const ref = createRef<RichTextEditorHandle>();
-    const view = render(
-      <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
-        <RichTextEditor
-          ref={ref}
-          initialBodyJson={body([
-            ...Array.from({ length: 12 }, (_, index) => ({
-              type: 'katana-paragraph',
-              children: [text(`Paragraph ${index}`)],
-            })),
-            {
-              type: 'katana-table',
-              children: [
-                {
-                  type: 'katana-table-row',
-                  children: [
-                    {
-                      type: 'katana-table-cell',
-                      children: [paragraph([text('Cell A')])],
-                    },
-                    {
-                      type: 'katana-table-cell',
-                      children: [paragraph([text('Cell B')])],
-                    },
-                  ],
-                },
-              ],
-            },
-          ])}
-          autoFocusEmpty={false}
-        />
-      </RteDefinitionsProvider>,
-      { wrapper: withPortalHost },
-    );
-    const inputs = view.getAllByTestId(/^enriched-input-/);
-    expect(inputs).toHaveLength(14);
-    // Insert moves focus to the existing paragraph immediately after the divider.
-    const untouched = new Set(
-      inputs
-        .slice(action === 'Insert' ? 2 : 1)
-        .map(input => input.props.testID.replace('enriched-input-', '')),
-    );
-    await act(async () => fireEvent(inputs[0], 'focus'));
-    mockInputCommit.mockClear();
-    mockInputMount.mockClear();
-
-    await act(async () => {
-      if (action === 'Enter')
-        fireEvent(inputs[0], 'keyboardAction', { key: 'Enter' });
-      else
-        view
-          .UNSAFE_getByType(EditorInsertBlockDrawer)
-          .props.onSelect('divider');
-    });
-
-    const committed = new Set(mockInputCommit.mock.calls.map(([id]) => id));
-    const untouchedCommits = [...committed].filter(id => untouched.has(id));
-    if (action === 'Insert') {
-      expect(view.getByTestId(inputs[1].props.testID).props.autoFocus).toBe(
-        true,
-      );
-    } else {
-      expect(mockInputMount.mock.calls).toEqual([[expect.any(String), true]]);
-    }
-    expect(
-      JSON.parse(await ref.current!.prepareSave()).root.children,
-    ).toHaveLength(14);
-    expect(untouchedCommits).toHaveLength(0);
-  },
-);
-
 it.each([3, 6])(
   'publishes an Enter split at offset %s with focus and one undo entry',
   async offset => {
@@ -695,119 +610,6 @@ it.each([3, 6])(
     expect(ref.current!.canUndo()).toBe(false);
   },
 );
-
-it('inserts configured media in order and undoes the batch together', async () => {
-  const ref = createRef<RichTextEditorHandle>();
-  const view = render(
-    <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
-      <RichTextEditor
-        ref={ref}
-        initialPlainText="Body"
-        autoFocusEmpty={false}
-      />
-    </RteDefinitionsProvider>,
-    { wrapper: withPortalHost },
-  );
-  const image = {
-    type: 'media',
-    mediaType: 'IMAGE',
-    mediaSrc: 'https://example.com/photo.jpg',
-    width: '100%',
-    height: '100%',
-    version: 2,
-  };
-  const video = {
-    ...image,
-    mediaType: 'VIDEO',
-    mediaSrc: 'https://example.com/video.mp4',
-  };
-  await act(async () => {
-    fireEvent(view.getByTestId(/^enriched-input-/), 'focus');
-    view
-      .UNSAFE_getByType(EditorInsertBlockDrawer)
-      .props.onSelect('media', image, video);
-  });
-  const media = async () =>
-    JSON.parse(await ref.current!.prepareSave()).root.children.filter(
-      (node: { type: string }) => node.type === 'media',
-    );
-  const [first, second] = await media();
-  expect(first).toMatchObject(image);
-  expect(second).toMatchObject(video);
-  expect(first.id).not.toBe(second.id);
-  await act(async () => {
-    expect(ref.current!.undo()).toBe(true);
-  });
-  expect(await media()).toEqual([]);
-});
-
-it('selects a configured carousel on insert so its edit menu is available', async () => {
-  const view = render(
-    <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
-      <RichTextEditor initialPlainText="Body" autoFocusEmpty={false} />
-    </RteDefinitionsProvider>,
-    { wrapper: withPortalHost },
-  );
-  await act(async () => {
-    fireEvent(view.getByTestId(/^enriched-input-/), 'focus');
-    view
-      .UNSAFE_getByType(EditorInsertBlockDrawer)
-      .props.onSelect('media-carousel', {
-        type: 'media-carousel',
-        media: [{ mediaSrc: 'https://example.com/carousel.jpg' }],
-      });
-  });
-  expect(view.getByTestId('media-carousel')).toBeTruthy();
-  expect(view.getByLabelText('Edit block')).toBeTruthy();
-});
-
-it('selects, reorders and deletes individual carousel images through editor history', async () => {
-  const ref = createRef<RichTextEditorHandle>();
-  const items = ['a', 'b', 'c'].map(id => ({
-    id,
-    mediaSrc: `https://example.com/${id}.jpg`,
-    extraImageField: id,
-  }));
-  const view = render(
-    <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
-      <RichTextEditor
-        ref={ref}
-        initialBodyJson={body([{ type: 'media-carousel', media: items }])}
-        autoFocusEmpty={false}
-      />
-    </RteDefinitionsProvider>,
-    { wrapper: withPortalHost },
-  );
-  const strip = () =>
-    view
-      .UNSAFE_getAllByType(SortableBlockList)
-      .find(instance => instance.props.horizontalViewport)!;
-  const second = within(view.getAllByTestId('media-carousel-item')[1]);
-  const frame = second
-    .UNSAFE_getAllByType(View)
-    .find(view => view.props.onTouchEndCapture)!;
-  const touch = { nativeEvent: { pageX: 40, pageY: 40 } };
-  fireEvent(frame, 'touchStartCapture', touch);
-  fireEvent(frame, 'touchEndCapture', touch);
-  expect(second.getByLabelText('Edit block')).toBeTruthy();
-  expect(second.getByLabelText('Delete image')).toBeTruthy();
-
-  const savedCarousel = async () =>
-    JSON.parse(await ref.current!.prepareSave()).root.children.find(
-      (node: RichTextNode) => node.type === 'media-carousel',
-    );
-  await act(async () => strip().props.onDrop('b', 1));
-  expect((await savedCarousel()).media).toEqual([items[0], items[2], items[1]]);
-  fireEvent.press(view.getByLabelText('Delete image'));
-  expect(await savedCarousel()).toMatchObject({
-    media: [items[0], items[2]],
-    overrideCarousel: true,
-  });
-  await act(async () => {
-    expect(ref.current!.undo()).toBe(true);
-  });
-  expect((await savedCarousel()).media).toEqual([items[0], items[2], items[1]]);
-});
 
 it.each(['', 'Body'])(
   'keeps the current input mounted when Enter leaves an empty first half (%j)',
@@ -929,7 +731,7 @@ it('edits both text segments around a block Link and restores the original parag
     futureParagraph: { keep: true },
   });
   const children = saved.root.children[0].children as RichTextNode[];
-  const linkIndex = children.findIndex(node => node.type === 'link');
+  const linkIndex = children.findIndex(node => node.type === 'fixture-link-block');
   expect(
     children
       .slice(0, linkIndex)
@@ -955,7 +757,7 @@ it('edits both text segments around a block Link and restores the original parag
     redone
       .slice(
         0,
-        redone.findIndex(node => node.type === 'link'),
+        redone.findIndex(node => node.type === 'fixture-link-block'),
       )
       .map(node => node.text ?? '')
       .join(''),
@@ -1426,4 +1228,56 @@ it('uses the same external decode/encode pair for editable inline data stored ou
     ref.current!.redo();
   });
   expect(await ref.current!.prepareSave()).toContain('After');
+});
+
+it('keeps unrelated inputs quiet after Enter', async () => {
+    // The shared setup returns fresh objects on each render. Match the native
+    // hooks here so the probe measures editor invalidation, not mock churn.
+    jest
+      .spyOn(jest.requireMock('react-native-reanimated'), 'useSharedValue')
+      .mockImplementation(function useStableSharedValue(value: unknown) {
+        return React.useRef({ value }).current;
+      });
+    jest
+      .spyOn(jest.requireMock('react-native-gesture-handler'), 'usePanGesture')
+      .mockImplementation(function useStablePanGesture(config: unknown) {
+        return React.useMemo(() => ({}), [config]);
+      });
+    const ref = createRef<RichTextEditorHandle>();
+    const view = render(
+      <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
+        <RichTextEditor
+          ref={ref}
+          initialBodyJson={body([
+            ...Array.from({ length: 12 }, (_, index) => ({
+              type: 'katana-paragraph',
+              children: [text(`Paragraph ${index}`)],
+            })),
+
+          ])}
+          autoFocusEmpty={false}
+        />
+      </RteDefinitionsProvider>,
+      { wrapper: withPortalHost },
+    );
+    const inputs = view.getAllByTestId(/^enriched-input-/);
+    expect(inputs).toHaveLength(12);
+    const untouched = new Set(
+      inputs
+        .slice(1)
+        .map(input => input.props.testID.replace('enriched-input-', '')),
+    );
+    await act(async () => fireEvent(inputs[0], 'focus'));
+    mockInputCommit.mockClear();
+    mockInputMount.mockClear();
+
+    await act(async () => fireEvent(inputs[0], 'keyboardAction', { key: 'Enter' }));
+
+    const committed = new Set(mockInputCommit.mock.calls.map(([id]) => id));
+    const untouchedCommits = [...committed].filter(id => untouched.has(id));
+    expect(mockInputMount.mock.calls).toEqual([[expect.any(String), true]]);
+    expect(
+      JSON.parse(await ref.current!.prepareSave()).root.children,
+    ).toHaveLength(13);
+    expect(untouchedCommits).toHaveLength(0);
 });

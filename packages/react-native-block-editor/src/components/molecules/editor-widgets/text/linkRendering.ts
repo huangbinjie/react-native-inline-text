@@ -7,7 +7,7 @@ import type {
   RichTextLinkPayload,
   RichTextLinkTarget,
   RichTextRenderContext,
-} from '../../../editor/types';
+} from '../../editor/types';
 
 export function resolveLinkTarget(
   payload: RichTextLinkPayload,

@@ -11,12 +11,11 @@ import {
   hasNativeInlineChildren,
   useRteEditContext,
   useRteWidget,
-} from "../../../editor/runtime";
-import type { RteBusinessWidgetData } from "../../../editor/runtime";
+} from "../../editor/runtime";
+import type { RteBusinessWidgetData } from "../../editor/runtime";
 
 import { LinkContent } from './LinkViewer';
 import { isPlainLinkNode, linkCodec, serializeLinkHtml } from './linkCodec';
-import { matchesLinkedImage } from './linkedImageData';
 
 function PlainLink() {
   const { mode } = useRteWidget();
@@ -47,12 +46,7 @@ export const plainLinkWidgetDefinition = createRteWidgetDefinition({
     node.children?.length && hasNativeInlineChildren(node, registry)
       ? 'inline'
       : 'block',
-  matches: (node, registry) =>
-    isPlainLinkNode(node) &&
-    !(
-      registry.getByKey('image')?.wireTypes?.includes('link') &&
-      matchesLinkedImage(node, registry)
-    ),
+  matches: isPlainLinkNode,
   toHtml: serializeLinkHtml,
   ...linkCodec,
   component: PlainLink,

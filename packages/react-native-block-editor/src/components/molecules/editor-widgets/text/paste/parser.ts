@@ -21,17 +21,13 @@ import type {
   EditorTextStyle,
 } from '../../../editor/edit/types';
 import {
-  createImageBlock,
-  createVideoBlock,
-} from '../../media/mediaBlockFactory';
-import {
   applyInlineTag,
   collectInlineRuns,
   createInlineState,
   pushRunFromState,
   pushTextFromState,
 } from './inline';
-import { extractAttr, isHeadingTag } from './tokenizer';
+import { isHeadingTag } from './tokenizer';
 import type { Token, TopLevelNode } from './types';
 
 // ---------------------------------------------------------------------------
@@ -213,46 +209,12 @@ function parseTokenRange(
 
     const { name, attrs, closing } = token;
 
-    // <img>：自己一个块，flush 之前的 pending
-    if (name === 'img' && !closing) {
-      const src = extractAttr(attrs, 'src');
-
-      if (src && src !== 'data:image' && src.length > 0) {
-        flushPending();
-        const widthStr = extractAttr(attrs, 'width');
-        const heightStr = extractAttr(attrs, 'height');
-
-        nodes.push({
-          kind: 'image',
-          src,
-          height: heightStr ? Number(heightStr) : undefined,
-          width: widthStr ? Number(widthStr) : undefined,
-        });
-      }
-      i++;
-      continue;
-    }
-
-    // <video>：先看 poster / src
+    // Media is host-owned; skip its markup in the default text paste adapter.
     if (name === 'video' && !closing) {
-      const src =
-        extractAttr(attrs, 'src') ||
-        extractAttr(attrs, 'poster') ||
-        extractAttr(attrs, 'data-src');
-
-      if (src) {
-        flushPending();
-        nodes.push({ kind: 'video', src });
-      }
-
-      // video inner 内容（<source> 等）跳过直到 </video>
-      const videoEnd = findClosingTag(tokens, i, 'video');
-      i = videoEnd;
+      i = findClosingTag(tokens, i, name);
       continue;
     }
-
-    // <source>：单独出现时归到上一个 video（暂不支持）
-    if (name === 'source') {
+    if (name === 'img' || name === 'source') {
       i++;
       continue;
     }
@@ -419,8 +381,6 @@ export function parseBlockTokens(
  * 把语义节点转成 builder.ts 工厂可消费的 block。
  *
  * - text → createTextBlock，runs 自带 inline state。
- * - image → createImageBlock(src)。
- * - video → createVideoBlock(src)（视频暂未接入上传链路，会作为 placeholder 落地）。
  */
 export function nodesToBlocks(
   nodes: TopLevelNode[],
@@ -428,24 +388,6 @@ export function nodesToBlocks(
 ): EditorBlock<unknown>[] {
   // 合并连续的相同 listType 块为同 listType 的多块（builder 已经支持 listType prop）。
   return nodes.map(node => {
-    if (node.kind === 'image') {
-      return createImageBlock(node.src, '', {
-        baseHeight: node.height,
-        baseWidth: node.width,
-        dirty: true, // 强制 dirty：src 可能是 dataURI/blob URI，需要上传后替换
-        position: 'center',
-        width: '100%',
-      });
-    }
-
-    if (node.kind === 'video') {
-      return createVideoBlock(node.src, '', {
-        dirty: true,
-        position: 'center',
-        width: '100%',
-      });
-    }
-
     // text node
     const text = node.runs.map(r => r.text).join('');
 

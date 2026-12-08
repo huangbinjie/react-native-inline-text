@@ -2,7 +2,7 @@
 
 A native block rich-text editor and read-only renderer with an extensible Widget Registry. The preview targets React Native 0.88, React 19.3 and the iOS New Architecture.
 
-The default profile includes native text formatting, standard links, images and video, a carousel, columns, collapsible sections, tables, tabs, bookmarks and dividers. The host owns document persistence and supplies media uploads when local assets must survive beyond the current device. Existing remote assets do not require an upload service. An optional error provider can override the default native Alert.
+The default profile includes native text editing, paragraphs, headings, lists, quotes, formatting and ordinary links. Applications register their own block widgets and own document persistence. An optional error provider can override the default native Alert.
 
 ## Install from GitHub
 
@@ -39,11 +39,11 @@ The example uses React Native Gesture Handler, Keyboard Controller, React Native
 
 ## Connect an editor
 
-Use `RteDefinitionsProvider` with `defaultEditorWidgetDefinitions`. Place the editable surface under `RtePortalHost`; add `DrawerProvider` once at the app level for media edit dialogs. Supply `bodyJson` to `RichTextRenderer` for read-only preview. The example shows the complete provider tree.
+Use `RteDefinitionsProvider` with `defaultEditorWidgetDefinitions` and any application widgets. Place the editable surface under `RtePortalHost`. Supply `bodyJson` to `RichTextRenderer` for read-only preview. The example shows the provider tree.
 
 Import editors, renderers, and providers from `react-native-block-editor`. Custom widgets can import their registration helpers and hooks from `react-native-block-editor/runtime`. The package also declares explicit `/editor/` subpaths for hosts that use lower-level editor modules. Use `react-native-block-editor/viewport` to coordinate progressive rendering, or supply a tail component through `RteProgressiveTailProvider` when the host owns viewport tracking. Hosts can supply a recent-colors store through `RteRecentColorsProvider`.
 
-Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending media updates are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
+Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending widget changes are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
 
 ```tsx
 <RteErrorProvider showError={({ title, description }) => toast(title, description)}>
@@ -57,6 +57,6 @@ Read `await editorRef.current.prepareSave()` before saving a document. Call it f
 
 ## Candidate status
 
-The standalone host keeps recent colors in memory, uses images' original URLs, and logs locally. The bundled SVGs come from Lucide. See the [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).
+The standalone host keeps recent colors in memory and logs locally. The bundled SVGs come from Lucide. See the [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).
 
 The editor preview is available on GitHub for iOS integration review. The editor package is marked `UNLICENSED` while its license is under review. See the [file inventory](./RELEASE-INVENTORY.json) and [release checklist](./RELEASE-CHECKLIST.md).

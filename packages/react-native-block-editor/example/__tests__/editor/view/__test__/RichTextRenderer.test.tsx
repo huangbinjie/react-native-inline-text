@@ -2,7 +2,6 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { RichTextRenderer } from 'react-native-block-editor';
 
-import { colors } from "@package-test/themes/appTheme";
 
 import { fireEvent, render } from "@test-harness/rteRender";
 
@@ -87,176 +86,6 @@ const listWithInlineLinkBodyJson = JSON.stringify({
   },
 });
 
-const collapsibleTitleTableBodyJson = JSON.stringify({
-  root: {
-    children: [
-      {
-        buttonType: 'Plus',
-        children: [
-          {
-            children: [
-              {
-                type: 'collapsible-toggle',
-                version: 1,
-              },
-              {
-                children: [
-                  {
-                    type: 'collapsible-title-placeholder',
-                    version: 1,
-                  },
-                ],
-                direction: null,
-                format: '',
-                indent: 0,
-                style: '',
-                tag: 'h2',
-                textStyle: '',
-                type: 'extended-heading',
-                version: 1,
-              },
-              {
-                children: [
-                  {
-                    children: [
-                      {
-                        backgroundColor: null,
-                        cellWidth: '50%',
-                        children: [
-                          {
-                            children: [
-                              {
-                                detail: 0,
-                                format: 0,
-                                mode: 'normal',
-                                style: '',
-                                text: 'Header cell',
-                                type: 'extended-text',
-                                version: 1,
-                              },
-                            ],
-                            direction: null,
-                            format: '',
-                            indent: 0,
-                            style: '',
-                            textFormat: 0,
-                            textStyle: '',
-                            type: 'katana-paragraph',
-                            version: 1,
-                          },
-                        ],
-                        colSpan: 1,
-                        headerState: 3,
-                        rowSpan: 1,
-                        type: 'katana-table-cell',
-                        version: 1,
-                      },
-                      {
-                        backgroundColor: null,
-                        cellWidth: '50%',
-                        children: [
-                          {
-                            children: [
-                              {
-                                detail: 0,
-                                format: 0,
-                                mode: 'normal',
-                                style: '',
-                                text: 'Second cell',
-                                type: 'extended-text',
-                                version: 1,
-                              },
-                            ],
-                            direction: null,
-                            format: '',
-                            indent: 0,
-                            style: '',
-                            textFormat: 0,
-                            textStyle: '',
-                            type: 'katana-paragraph',
-                            version: 1,
-                          },
-                        ],
-                        colSpan: 1,
-                        headerState: 1,
-                        rowSpan: 1,
-                        type: 'katana-table-cell',
-                        version: 1,
-                      },
-                    ],
-                    direction: null,
-                    format: '',
-                    indent: 0,
-                    type: 'katana-table-row',
-                    version: 1,
-                  },
-                ],
-                direction: null,
-                format: '',
-                indent: 0,
-                linkedColumns: true,
-                lockedColumnWidths: false,
-                type: 'katana-table',
-                version: 1,
-                width: '100%',
-              },
-            ],
-            direction: null,
-            format: '',
-            indent: 0,
-            type: 'collapsible-title',
-            version: 1,
-          },
-          {
-            children: [
-              {
-                children: [
-                  {
-                    detail: 0,
-                    format: 0,
-                    mode: 'normal',
-                    style: '',
-                    text: 'Collapsible content',
-                    type: 'extended-text',
-                    version: 1,
-                  },
-                ],
-                direction: null,
-                format: '',
-                indent: 0,
-                style: '',
-                textFormat: 0,
-                textStyle: '',
-                type: 'katana-paragraph',
-                version: 1,
-              },
-            ],
-            direction: null,
-            format: '',
-            indent: 0,
-            type: 'collapsible-content',
-            version: 1,
-          },
-        ],
-        direction: null,
-        dividerColor: '#CFCFCF',
-        format: '',
-        indent: 0,
-        open: true,
-        showDivider: true,
-        type: 'collapsible-container',
-        version: 2,
-        width: '100%',
-      },
-    ],
-    direction: null,
-    format: '',
-    indent: 0,
-    type: 'root',
-    version: 1,
-  },
-});
-
 describe('RichTextRenderer', () => {
   it('uses caller-defined default variable weight', () => {
     const bodyJson = JSON.stringify({
@@ -324,16 +153,6 @@ describe('RichTextRenderer', () => {
         url: 'https://www.baidu.com',
       }),
     );
-  });
-
-  it('renders table blocks nested inside collapsible titles', () => {
-    const { getByText, queryByText } = render(
-      <RichTextRenderer bodyJson={collapsibleTitleTableBodyJson} />,
-    );
-
-    expect(getByText('Header cell')).toBeTruthy();
-    expect(getByText('Second cell')).toBeTruthy();
-    expect(getByText('Collapsible content')).toBeTruthy();
   });
 
   it('listItem.format=center 透传到 inner paragraph 渲染（与 Web Lexical 约定一致）', () => {
@@ -462,31 +281,6 @@ describe('RichTextRenderer', () => {
     );
 
     expect(getByText('Legacy HTML description')).toBeTruthy();
-  });
-
-  it('shows the protected group background in View mode', () => {
-    const bodyJson = JSON.stringify({
-      root: {
-        type: 'root',
-        children: [
-          {
-            type: 'protected-content',
-            children: [
-              {
-                type: 'katana-paragraph',
-                children: [{ type: 'text', text: 'Purchase instructions' }],
-              },
-            ],
-          },
-        ],
-      },
-    });
-    const { getByText, toJSON } = render(
-      <RichTextRenderer bodyJson={bodyJson} />,
-    );
-
-    expect(getByText('Purchase instructions')).toBeTruthy();
-    expect(JSON.stringify(toJSON())).toContain(colors.shades.a5);
   });
 
   it('bodyJson 非法时优先 fallback 到 htmlValue', () => {

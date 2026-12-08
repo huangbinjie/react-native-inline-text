@@ -8,6 +8,8 @@ import {
   RichTextEditor,
   type RichTextEditorHandle,
   RichTextRenderer,
+  RteDefinitionsProvider,
+  defaultEditorWidgetDefinitions,
 } from 'react-native-block-editor';
 import { FORMAT_FLAGS } from 'react-native-block-editor/editor/constants';
 
@@ -16,8 +18,13 @@ import { HEADING_TEXT_STYLE_MAP } from "@package-test/components/molecules/edito
 import {
   act,
   fireEvent,
-  renderWithPortal as render,
+  renderWithPortal,
 } from "../../../../jest/rteRender";
+
+import { externalInlineFixture } from '@test-harness/externalWidgetFixtures';
+const render = (ui: React.ReactElement) => renderWithPortal(
+  <RteDefinitionsProvider definitions={[...defaultEditorWidgetDefinitions, externalInlineFixture]}>{ui}</RteDefinitionsProvider>,
+);
 
 jest.unmock('@rte-test/core/text/InlineTextInput');
 jest.mock(
@@ -122,7 +129,7 @@ it('uses and saves the Title typing defaults in an empty native buffer', async (
 
 it('replays an exact native edit without losing a neighboring Bookmark on save and reopen', async () => {
   const bookmark = {
-    type: 'bookmark',
+    type: 'fixture-inline',
     id: 'bookmark-1',
     futureBookmarkField: { keep: true },
     children: [{ type: 'extended-text', text: 'target' }],

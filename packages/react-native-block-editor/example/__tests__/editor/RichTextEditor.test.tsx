@@ -9,8 +9,11 @@ import { createRef } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import {
   RichTextEditor,
+  RteDefinitionsProvider,
+  defaultEditorWidgetDefinitions,
   type RichTextEditorHandle,
 } from 'react-native-block-editor';
+import { createRteWidgetDefinition } from 'react-native-block-editor/editor/core/registry/createRteWidgetDefinition';
 import { DEFAULT_PARAGRAPH_TEXT_STYLE } from 'react-native-block-editor/editor/constants';
 import type { EditorBlockStyleActions } from 'react-native-block-editor/editor/core/context/EditorBlockStyleActionsContext';
 import { RteHostProvider } from 'react-native-block-editor/editor/core/context/RteHostContext';
@@ -20,7 +23,6 @@ import {
   buildEditorBodyJson,
   splitTextBlockAtSelection,
 } from 'react-native-block-editor/editor/edit/utils';
-import { launchImageLibrary } from 'react-native-image-picker';
 import { Portal } from 'react-native-paper';
 
 import { SortableBlockList } from '@rte-test/core/SortableBlockList';
@@ -40,9 +42,30 @@ import { createEditorWidgetRegistry } from '@test-harness/rteRegistry';
 import {
   act,
   fireEvent,
-  renderWithPortal as render,
+  renderWithPortal as renderWithPortal,
   waitFor,
 } from '@test-harness/rteRender';
+
+const fixtureDefinitions = [
+  ...defaultEditorWidgetDefinitions,
+  createRteWidgetDefinition({
+    key: 'image', wireType: 'fixture-block', kind: 'block', component: () => null,
+    selectionMenu: context => [{
+      key: 'size', label: 'Fixture size', children: [{
+        key: 'half', label: 'Fixture half', onPress: () => {
+          context.updateData(current => ({
+            ...current, sourceNode: { ...current.sourceNode, width: '50%', height: '50%' },
+          }));
+        },
+      }],
+    }],
+  }),
+];
+function FixtureWrapper({ children }: React.PropsWithChildren) {
+  return <RteDefinitionsProvider definitions={fixtureDefinitions}>{children}</RteDefinitionsProvider>;
+}
+const render = (ui: React.ReactElement, options?: Parameters<typeof renderWithPortal>[1]) =>
+  renderWithPortal(ui, { ...options, wrapper: FixtureWrapper });
 
 const mockListIndexByBlockId = new Map<string, number | undefined>();
 let mockLatestCanvasPropsById: Record<string, any> = {};
@@ -507,7 +530,7 @@ describe('RichTextEditor', () => {
               type: 'root',
               children: [
                 {
-                  type: 'media',
+                  type: 'fixture-block',
                   mediaType: 'IMAGE',
                   src: 'https://example.com/image.png',
                   baseWidth: 400,
@@ -553,7 +576,7 @@ describe('RichTextEditor', () => {
             type: 'root',
             children: [
               {
-                type: 'media',
+                type: 'fixture-block',
                 mediaType: 'IMAGE',
                 src: 'https://example.com/image.png',
                 baseWidth: 400,
@@ -602,7 +625,7 @@ describe('RichTextEditor', () => {
             type: 'root',
             children: [
               {
-                type: 'media',
+                type: 'fixture-block',
                 mediaType: 'IMAGE',
                 src: 'https://example.com/image.png',
               },
@@ -636,165 +659,6 @@ describe('RichTextEditor', () => {
     expect(mockLatestBlocks).toHaveLength(1);
   });
 
-  it.each(['cancel', 'choose'] as const)(
-    'restores editing after %s in the media picker from a selected widget',
-    async outcome => {
-      mockFocusRegistryOnly = true;
-      let resolvePicker!: (
-        value: import('react-native-image-picker').ImagePickerResponse,
-      ) => void;
-      jest.mocked(launchImageLibrary).mockImplementationOnce(
-        () =>
-          new Promise(resolve => {
-            resolvePicker = resolve;
-          }),
-      );
-      const view = render(
-        <RichTextEditor
-          autoFocusEmpty={false}
-          initialBodyJson={JSON.stringify({
-            root: {
-              type: 'root',
-              children: [
-                {
-                  type: 'media',
-                  mediaType: 'IMAGE',
-                  src: 'https://example.com/original.png',
-                },
-              ],
-            },
-          })}
-        />,
-      );
-      act(() => mockLatestRegistry.setFocusedId(null));
-      act(() => view.UNSAFE_getByType(RteSelectionFrame).props.onSelect());
-      const receiver = view.UNSAFE_getByType(TextInput);
-      const focusReceiver = receiver.instance.focus as jest.Mock;
-      const blurReceiver = receiver.instance.blur as jest.Mock;
-      blurReceiver.mockClear();
-      act(() => {
-        void mockLatestToolbarProps.onInsertMedia();
-      });
-      expect(blurReceiver).toHaveBeenCalledTimes(1);
-      expect(blurReceiver.mock.invocationCallOrder[0]).toBeLessThan(
-        jest.mocked(launchImageLibrary).mock.invocationCallOrder.at(-1)!,
-      );
-      fireEvent(receiver, 'blur');
-      focusReceiver.mockClear();
-      expect(mockLatestToolbarProps.visible).toBe(false);
-
-      await act(async () => {
-        resolvePicker(
-          outcome === 'cancel'
-            ? { didCancel: true }
-            : { assets: [{ uri: 'file:///picked.jpg', type: 'image/jpeg' }] },
-        );
-      });
-      expect(mockLatestToolbarProps.visible).toBe(true);
-      if (outcome === 'cancel') {
-        expect(focusReceiver).toHaveBeenCalled();
-        expect(view.getByTestId('rte-selection-border')).toBeTruthy();
-        expect(mockLatestBlocks).toHaveLength(1);
-      } else {
-        expect(mockLatestBlocks.map(block => block.widgetKey)).toEqual([
-          'image',
-          'image',
-          'text',
-        ]);
-        const trailing = mockLatestBlocks[2];
-        expect(mockLatestRegistry.focusedId).toBe(trailing.id);
-        expect(
-          mockLatestCanvasPropsById[trailing.id].widgetHost.isEditing,
-        ).toBe(true);
-      }
-    },
-  );
-
-  it('keeps the keyboard receiver outside the native scroll tree after reordering and nested focus', () => {
-    const view = render(
-      <ScrollView testID="editor-scroll">
-        <RichTextEditor
-          autoFocusEmpty={false}
-          initialBodyJson={JSON.stringify({
-            root: {
-              type: 'root',
-              children: [
-                {
-                  type: 'media',
-                  mediaType: 'IMAGE',
-                  src: 'https://example.com/image.png',
-                  baseWidth: 400,
-                  baseHeight: 300,
-                  width: '100%',
-                  height: '100%',
-                },
-                { type: 'katana-table', children: [] },
-                {
-                  type: 'katana-paragraph',
-                  children: [{ type: 'extended-text', text: 'Body' }],
-                },
-              ],
-            },
-          })}
-        />
-      </ScrollView>,
-    );
-    const receiver = view.UNSAFE_getByType(TextInput);
-    const receiverStyle = StyleSheet.flatten(receiver.props.style);
-    const scroll = view.getByTestId('editor-scroll');
-    const nativeAncestors = (node: typeof receiver) => {
-      const ancestors = [];
-      for (let parent = node.parent; parent; parent = parent.parent)
-        if (typeof parent.type === 'string') ancestors.push(parent);
-      return ancestors;
-    };
-    const image = mockLatestBlocks.find(block => block.widgetKey === 'image');
-    const table = mockLatestBlocks.find(block => block.widgetKey === 'table');
-    const text = mockLatestBlocks.find(block => block.widgetKey === 'text');
-    act(() => mockLatestRegistry.setFocusedId(null));
-    act(() =>
-      view.UNSAFE_getByType(SortableBlockList).props.onDrop(image.id, 1),
-    );
-    act(() => {
-      view.UNSAFE_getByType(SortableBlockList).props.onItemLayout(image.id, {
-        nativeEvent: { layout: { x: 0, y: 1800, width: 320, height: 300 } },
-      });
-      view.UNSAFE_getByType(SortableBlockList).props.onDragEnd(image.id);
-    });
-    const cell = {
-      ...mockLatestRegistry.getRegion(table.id),
-      id: 'table/cell-a',
-    };
-    act(() => {
-      mockLatestRegistry.register(cell);
-      mockLatestCanvasPropsById[table.id].widgetHost.host.onSelect(
-        table.id,
-        cell.id,
-      );
-    });
-    expect(mockLatestRegistry.focusedId).toBe(cell.id);
-    const focus = receiver.instance.focus as jest.Mock;
-    focus.mockClear();
-
-    act(() => mockLatestCanvasPropsById[image.id].onSelect(image.id));
-    expect(focus).toHaveBeenCalled();
-    expect(view.UNSAFE_getByType(TextInput)).toBe(receiver);
-    expect(StyleSheet.flatten(receiver.props.style)).toEqual(receiverStyle);
-    expect(StyleSheet.flatten(receiver.props.style)).not.toHaveProperty('top');
-    expect(nativeAncestors(receiver).includes(scroll)).toBe(false);
-    expect(
-      nativeAncestors(view.UNSAFE_getByType(SortableBlockList)).includes(
-        scroll,
-      ),
-    ).toBe(true);
-    expect(
-      nativeAncestors(view.getByTestId(`canvas-${text.id}`)).includes(scroll),
-    ).toBe(true);
-    act(() => mockLatestCanvasPropsById[text.id].onEditText(text.id));
-    expect(mockLatestRegistry.focusedId).toBe(text.id);
-    expect(view.UNSAFE_getByType(TextInput)).toBe(receiver);
-  });
-
   it('hands widget selection to the hidden input while allowing drag during text and block focus', () => {
     const view = render(
       <RichTextEditor
@@ -808,7 +672,7 @@ describe('RichTextEditor', () => {
                 children: [{ type: 'extended-text', text: 'Edit me' }],
               },
               {
-                type: 'media',
+                type: 'fixture-block',
                 mediaType: 'IMAGE',
                 src: 'https://example.com/image.png',
                 baseWidth: 400,
@@ -1032,7 +896,7 @@ describe('RichTextEditor', () => {
           root: {
             type: 'root',
             children: ['upper', 'lower'].map(name => ({
-              type: 'media',
+              type: 'fixture-block',
               mediaType: 'IMAGE',
               src: `https://example.com/${name}.png`,
               baseWidth: 400,
@@ -1159,78 +1023,6 @@ describe('RichTextEditor', () => {
     expect(
       mockGetEnrichedInputMethods(secondId).replaceDocument,
     ).not.toHaveBeenCalled();
-  });
-
-  it('hides movement inside a table and moves the whole table from its outer cursor', async () => {
-    const ref = createRef<RichTextEditorHandle>();
-    render(
-      <RichTextEditor
-        ref={ref}
-        autoFocusEmpty={false}
-        initialBodyJson={JSON.stringify({
-          root: {
-            type: 'root',
-            children: [
-              {
-                type: 'paragraph',
-                children: [{ type: 'text', text: 'Before' }],
-              },
-              {
-                type: 'katana-table',
-                version: 1,
-                children: [
-                  {
-                    type: 'katana-tablerow',
-                    children: [
-                      {
-                        type: 'katana-tablecell',
-                        children: [{ type: 'text', text: 'Cell' }],
-                      },
-                    ],
-                  },
-                ],
-              },
-            ],
-          },
-        })}
-      />,
-    );
-    const table = mockLatestBlocks.find(b => b.widgetKey === 'table');
-    expect(table).toBeDefined();
-    const cell = {
-      ...mockLatestRegistry.getRegion(table.id),
-      id: 'cell-with-no-block-id-prefix',
-      type: 'nested',
-    };
-    const previousText = mockLatestBlocks.find(b => b.widgetKey === 'text');
-    act(() =>
-      mockLatestCanvasPropsById[previousText.id].onEditText(previousText.id),
-    );
-    act(() => {
-      mockLatestRegistry.register(cell);
-      mockLatestRegistry.setFocusedId(cell.id);
-    });
-    expect(mockLatestToolbarProps.onMoveBlock).toBeUndefined();
-    expect(mockLatestToolbarProps.canMoveBlockUp).toBe(false);
-    expect(mockLatestToolbarProps.canMoveBlockDown).toBe(false);
-    expect(mockLatestRegistry.focusedId).toBe(cell.id);
-    expect(ref.current!.canUndo()).toBe(false);
-    act(() =>
-      mockLatestCanvasPropsById[table.id].onFocusCursor(table.id, 'left'),
-    );
-    expect(mockLatestToolbarProps.onMoveBlock).toBeDefined();
-    expect(mockLatestToolbarProps.canMoveBlockUp).toBe(true);
-    act(() => mockLatestToolbarProps.onMoveBlock(-1));
-    expect(mockLatestBlocks[0]).toBe(table);
-    expect(mockLatestRegistry.focusedId).toBeNull();
-    const saved = JSON.parse(await ref.current!.prepareSave());
-    expect(saved.root.children[0].type).toBe('katana-table');
-    act(() => expect(ref.current!.undo()).toBe(true));
-    expect(mockLatestBlocks[1].data).toEqual(table.data);
-    expect(mockLatestRegistry.focusedId).toBeNull();
-    act(() => expect(ref.current!.redo()).toBe(true));
-    expect(mockLatestBlocks[0]).toBe(table);
-    expect(mockLatestRegistry.focusedId).toBeNull();
   });
 
   it('uses the current caret for each toolbar format toggle instead of an earlier position', async () => {
@@ -1548,76 +1340,6 @@ describe('RichTextEditor', () => {
     expect(JSON.parse(await ref.current!.prepareSave())).toEqual(
       JSON.parse(saved),
     );
-  });
-
-  it('saves media percentage resizing and restores it with undo and redo', async () => {
-    const ref = createRef<RichTextEditorHandle>();
-    const onChangeBodyJson = jest.fn();
-    const initialBodyJson = JSON.stringify({
-      root: {
-        type: 'root',
-        children: [
-          {
-            type: 'media',
-            mediaType: 'IMAGE',
-            src: 'https://example.com/image.png',
-            baseWidth: 800,
-            baseHeight: 600,
-            width: '100%',
-            height: '100%',
-            version: 2,
-          },
-        ],
-      },
-    });
-    const {
-      findByLabelText,
-      getByLabelText,
-      getByTestId,
-      UNSAFE_getAllByType,
-    } = render(
-      <Portal.Host>
-        <RichTextEditor
-          ref={ref}
-          initialBodyJson={initialBodyJson}
-          onChangeBodyJson={onChangeBodyJson}
-          autoFocusEmpty={false}
-        />
-      </Portal.Host>,
-      {
-        createNodeMock: () => ({
-          measureInWindow: (callback: Function) => callback(10, 100, 28, 28),
-        }),
-      },
-    );
-    const [blockId] = Object.keys(mockLatestCanvasPropsById);
-    let wrapper = getByTestId(`canvas-${blockId}`).parent;
-    while (wrapper && !wrapper.props.onLayout) wrapper = wrapper.parent;
-    fireEvent(wrapper!, 'layout', {
-      nativeEvent: { layout: { width: 400, height: 300, x: 0, y: 0 } },
-    });
-    act(() => mockLatestCanvasPropsById[blockId].onSelect(blockId));
-    expect(() => getByLabelText('Size')).toThrow();
-    for (const node of UNSAFE_getAllByType(View)) {
-      if (node.instance?.measureInWindow)
-        node.instance.measureInWindow = (cb: Function) => cb(10, 100, 28, 28);
-    }
-    fireEvent.press(getByLabelText('Menu'));
-    fireEvent.press(await findByLabelText('Size'));
-    fireEvent.press(getByLabelText('event:Small50Percent'));
-    await waitFor(() =>
-      expect(
-        JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
-      ).toMatchObject({ width: '50%', height: '50%' }),
-    );
-    act(() => ref.current?.undo());
-    expect(
-      JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
-    ).toMatchObject({ width: '100%', height: '100%' });
-    act(() => ref.current?.redo());
-    expect(
-      JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
-    ).toMatchObject({ width: '50%', height: '50%' });
   });
 
   it('keeps the accessory visible while the focused region leads selection state', async () => {
@@ -2966,5 +2688,150 @@ describe('RichTextEditor', () => {
 
     expect(enrichedInputMethods.removeLink).toHaveBeenCalledWith(0, 1);
     expect(enrichedInputMethods.focus).toHaveBeenCalled();
+  });
+
+it('keeps the keyboard receiver outside the native scroll tree after reordering and input focus', () => {
+    const view = render(
+      <ScrollView testID="editor-scroll">
+        <RichTextEditor
+          autoFocusEmpty={false}
+          initialBodyJson={JSON.stringify({
+            root: {
+              type: 'root',
+              children: [
+                {
+                  type: 'fixture-block',
+                  mediaType: 'IMAGE',
+                  src: 'https://example.com/image.png',
+                  baseWidth: 400,
+                  baseHeight: 300,
+                  width: '100%',
+                  height: '100%',
+                },
+
+                {
+                  type: 'katana-paragraph',
+                  children: [{ type: 'extended-text', text: 'Body' }],
+                },
+              ],
+            },
+          })}
+        />
+      </ScrollView>,
+    );
+    const receiver = view.UNSAFE_getByType(TextInput);
+    const receiverStyle = StyleSheet.flatten(receiver.props.style);
+    const scroll = view.getByTestId('editor-scroll');
+    const nativeAncestors = (node: typeof receiver) => {
+      const ancestors = [];
+      for (let parent = node.parent; parent; parent = parent.parent)
+        if (typeof parent.type === 'string') ancestors.push(parent);
+      return ancestors;
+    };
+    const image = mockLatestBlocks.find(block => block.widgetKey === 'image');
+    const text = mockLatestBlocks.find(block => block.widgetKey === 'text');
+    act(() => mockLatestRegistry.setFocusedId(null));
+    act(() =>
+      view.UNSAFE_getByType(SortableBlockList).props.onDrop(image.id, 1),
+    );
+    act(() => {
+      view.UNSAFE_getByType(SortableBlockList).props.onItemLayout(image.id, {
+        nativeEvent: { layout: { x: 0, y: 1800, width: 320, height: 300 } },
+      });
+      view.UNSAFE_getByType(SortableBlockList).props.onDragEnd(image.id);
+    });
+    act(() => mockLatestRegistry.setFocusedId(text.id));
+    expect(mockLatestRegistry.focusedId).toBe(text.id);
+    const focus = receiver.instance.focus as jest.Mock;
+    focus.mockClear();
+
+    act(() => mockLatestCanvasPropsById[image.id].onSelect(image.id));
+    expect(focus).toHaveBeenCalled();
+    expect(view.UNSAFE_getByType(TextInput)).toBe(receiver);
+    expect(StyleSheet.flatten(receiver.props.style)).toEqual(receiverStyle);
+    expect(StyleSheet.flatten(receiver.props.style)).not.toHaveProperty('top');
+    expect(nativeAncestors(receiver).includes(scroll)).toBe(false);
+    expect(
+      nativeAncestors(view.UNSAFE_getByType(SortableBlockList)).includes(
+        scroll,
+      ),
+    ).toBe(true);
+    expect(
+      nativeAncestors(view.getByTestId(`canvas-${text.id}`)).includes(scroll),
+    ).toBe(true);
+    act(() => mockLatestCanvasPropsById[text.id].onEditText(text.id));
+    expect(mockLatestRegistry.focusedId).toBe(text.id);
+    expect(view.UNSAFE_getByType(TextInput)).toBe(receiver);
+  });
+
+
+it('saves an external fixture size change and restores it with undo and redo', async () => {
+    const ref = createRef<RichTextEditorHandle>();
+    const onChangeBodyJson = jest.fn();
+    const initialBodyJson = JSON.stringify({
+      root: {
+        type: 'root',
+        children: [
+          {
+            type: 'fixture-block',
+            mediaType: 'IMAGE',
+            src: 'https://example.com/image.png',
+            baseWidth: 800,
+            baseHeight: 600,
+            width: '100%',
+            height: '100%',
+            version: 2,
+          },
+        ],
+      },
+    });
+    const {
+      findByLabelText,
+      getByLabelText,
+      getByTestId,
+      UNSAFE_getAllByType,
+    } = render(
+      <Portal.Host>
+        <RichTextEditor
+          ref={ref}
+          initialBodyJson={initialBodyJson}
+          onChangeBodyJson={onChangeBodyJson}
+          autoFocusEmpty={false}
+        />
+      </Portal.Host>,
+      {
+        createNodeMock: () => ({
+          measureInWindow: (callback: Function) => callback(10, 100, 28, 28),
+        }),
+      },
+    );
+    const [blockId] = Object.keys(mockLatestCanvasPropsById);
+    let wrapper = getByTestId(`canvas-${blockId}`).parent;
+    while (wrapper && !wrapper.props.onLayout) wrapper = wrapper.parent;
+    fireEvent(wrapper!, 'layout', {
+      nativeEvent: { layout: { width: 400, height: 300, x: 0, y: 0 } },
+    });
+    act(() => mockLatestCanvasPropsById[blockId].onSelect(blockId));
+    expect(() => getByLabelText('Fixture size')).toThrow();
+    for (const node of UNSAFE_getAllByType(View)) {
+      if (node.instance?.measureInWindow)
+        node.instance.measureInWindow = (cb: Function) => cb(10, 100, 28, 28);
+    }
+    fireEvent.press(getByLabelText('Menu'));
+    fireEvent.press(await findByLabelText('Fixture size'));
+    fireEvent.press(getByLabelText('Fixture half'));
+    await waitFor(() =>
+      expect(
+        JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
+      ).toMatchObject({ width: '50%', height: '50%' }),
+    );
+    act(() => ref.current?.undo());
+    expect(
+      JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
+    ).toMatchObject({ width: '100%', height: '100%' });
+    act(() => ref.current?.redo());
+    expect(
+      JSON.parse(onChangeBodyJson.mock.calls.at(-1)![0]).root.children[0],
+    ).toMatchObject({ width: '50%', height: '50%' });
   });
 });

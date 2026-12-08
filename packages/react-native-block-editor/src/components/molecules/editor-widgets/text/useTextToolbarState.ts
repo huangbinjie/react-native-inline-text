@@ -37,8 +37,6 @@ import {
 } from "../../editor/runtime";
 import { isDefaultTextColor } from "../../editor/utils/colors";
 
-import { useInlineBookmarkEdit } from '../structure/bookmark/useInlineBookmarkEdit';
-
 export interface EditorTextToolbarProps {
   /**
    * 上下文尚无 focusedData 时的兜底数据（如 accessory 模式下的当前选中文本块）。
@@ -68,10 +66,6 @@ export interface EditorTextToolbarProps {
   visible?: boolean;
   /** 编辑器级操作：插入新块（由 EditorCommandsContext 提供） */
   onInsertBlock?: () => void;
-  /** 编辑器级操作：插入媒体（由 EditorCommandsContext 提供） */
-  onInsertMedia?: () => void;
-  /** 相册选择仍在进行时，避免重复打开原生 picker。 */
-  isMediaPicking?: boolean;
   /** Document-level reordering; omitted while a nested input is focused. */
   onMoveBlock?: (delta: -1 | 1) => void;
   canMoveBlockUp?: boolean;
@@ -87,8 +81,6 @@ export function useTextToolbarState({
   onEditLink,
   onEditTypography,
   onInsertBlock,
-  onInsertMedia,
-  isMediaPicking = false,
   typingColorOverride = null,
   fallbackFocusedData = null,
   onMoveBlock,
@@ -128,11 +120,6 @@ export function useTextToolbarState({
 
   const focusedData = (registryFocusedData ??
     fallbackFocusedData) as EditorTextBlockData | null;
-  const onEditBookmark = useInlineBookmarkEdit(
-    handle,
-    registryFocusedData?.runs,
-    focusedSelection,
-  );
 
   const isTextBlock = handle?.type === 'text';
 
@@ -526,13 +513,10 @@ export function useTextToolbarState({
     mode,
     visible,
     onEditBlock,
-    onEditBookmark,
     onEditColor,
     onEditLink,
     onEditTypography,
     onInsertBlock,
-    onInsertMedia,
-    isMediaPicking,
     onMoveBlock,
     canMoveBlockUp,
     canMoveBlockDown,

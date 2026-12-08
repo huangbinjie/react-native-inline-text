@@ -8,7 +8,6 @@ import React, { useImperativeHandle } from 'react';
 import { useFocusedRegionData } from '../../editor/core/context/EditorBlockRegistryContext';
 import { useEditorCommands } from '../../editor/core/context/EditorCommandsContext';
 import type { TextControlsProps } from '../../editor/core/text/textControls';
-import { useMediaCommands } from '../media/useMediaCommands';
 import { EditorTextToolbar } from './EditorTextToolbar';
 import { EditorTypographyDrawer } from './EditorTypographyDrawer';
 import type { EditorTextBlockData } from './types';
@@ -41,7 +40,6 @@ export function TextEditingControls({
     : null;
   const { blocks, getBlocks, updateBlocks, setHasChangesTrue } =
     useEditorCommands();
-  const media = useMediaCommands({ insertAsync: toolbar.onInsertAsync });
   const commands = useTypographyDrawerHandlers({
     ...session,
     blocks,
@@ -72,11 +70,7 @@ export function TextEditingControls({
   }));
   return (
     <>
-      <EditorTextToolbar
-        {...toolbar}
-        isMediaPicking={media.isPicking}
-        onInsertMedia={media.pickAndInsertMedia}
-      />
+      <EditorTextToolbar {...toolbar} />
       <EditorTypographyDrawer
         // Heading 高亮以 React state 的 block.heading 为 source of truth。
         // native enrichedStyleState.h1.isActive 在 applyWholeBlockColor 调

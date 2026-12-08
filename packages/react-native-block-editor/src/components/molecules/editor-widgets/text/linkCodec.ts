@@ -10,20 +10,14 @@ import type {
   WidgetDecodeContext,
   WidgetHtmlSerializeContext,
   WidgetRaw,
-} from '../../../editor/core/registry/types';
-import type { EditorTextRun } from '../../../editor/core/text/types';
-import type { RichTextNode } from '../../../editor/types';
-import { generateId } from '../../../editor/utils/random';
-import { mergeInlineContextNode } from '../../../editor/utils/textStyles';
+} from '../../editor/core/registry/types';
+import type { EditorTextRun } from '../../editor/core/text/types';
+import type { RichTextNode } from '../../editor/types';
+import { generateId } from '../../editor/utils/random';
+import { mergeInlineContextNode } from '../../editor/utils/textStyles';
 
 export function isPlainLinkNode(node: RichTextNode): boolean {
-  return (
-    (node.type === 'link' || node.type === 'autolink') &&
-    !node.action &&
-    !node.bookmarkId &&
-    // Legacy documents can carry a non-URL target alongside a stale URL.
-    (node.type === 'autolink' || (!node.eventId && !node.form && !node.formId))
-  );
+  return node.type === 'link' || node.type === 'autolink';
 }
 
 /** KAT-12153: url is canonical; href is the deprecated alias still on old posts. */

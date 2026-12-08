@@ -29,7 +29,7 @@ import {
   parseCssTextStyle,
   resolveFormatStyle,
 } from '../../editor/utils/textStyles';
-import { resolveLinkTarget } from '../structure/link/linkRendering';
+import { resolveLinkTarget } from './linkRendering';
 
 const NATIVE_FONT_WEIGHTS = {
   normal: '400',

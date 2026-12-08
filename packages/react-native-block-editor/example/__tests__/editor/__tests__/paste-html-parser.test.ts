@@ -1,5 +1,4 @@
 import type { EditorTextBlock } from '@package-test/components/molecules/editor-widgets/text/types';
-import type { EditorImageBlock } from '@package-test/components/molecules/editor-widgets/media/types';
 /**
  * parsePasteHtmlToBlocks 单元测试。
  *
@@ -7,8 +6,6 @@ import type { EditorImageBlock } from '@package-test/components/molecules/editor
  * - 纯文本（无 HTML）→ 单 text block
  * - 单段 inline 文字 + BIUS + 链接 + 颜色 → 单 text block(isInlineOnly=true)
  * - heading 标签 → text block 带 heading
- * - 单 image → image block
- * - 混合 p + img + h1 → 多块（isInlineOnly=false）
  * - ul/li → 多 text block 带 listType
  * - blockquote → 拍平 text block
  * - Apple pasteboard envelope（<html>/<body>、<!--StartFragment-->）剥除
@@ -18,12 +15,12 @@ import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/core
 
 import { parsePasteHtmlToBlocks as parseHtml } from '@package-test/components/molecules/editor-widgets/text/paste';
 
-// This parser's fixture vocabulary is text and image blocks.
+// This parser ships text widgets only.
 const parsePasteHtmlToBlocks = (...args: Parameters<typeof parseHtml>) => {
   const result = parseHtml(...args);
   return {
     ...result,
-    blocks: result.blocks as (EditorTextBlock | EditorImageBlock)[],
+    blocks: result.blocks as EditorTextBlock[],
   };
 };
 
@@ -244,38 +241,6 @@ describe('parsePasteHtmlToBlocks', () => {
     );
   });
 
-  describe('image', () => {
-    it('<img> produces an image block with dirty=true', () => {
-      const r = parsePasteHtmlToBlocks(
-        '<img src="https://example.com/test.png" width="100" height="50"/>',
-        STYLE,
-      );
-      expect(r.blocks).toHaveLength(1);
-      expect(r.blocks[0].widgetKey).toBe('image');
-      expect(r.hasMedia).toBe(true);
-      expect(r.isInlineOnly).toBe(false);
-      if (r.blocks[0].widgetKey === 'image') {
-        expect(r.blocks[0].data.url).toBe('https://example.com/test.png');
-        expect(r.blocks[0].dirty).toBe(true);
-        expect(r.blocks[0].data.baseWidth).toBe(100);
-        expect(r.blocks[0].data.baseHeight).toBe(50);
-      }
-    });
-
-    it.each([
-      'data:image/png;base64,iVBOR...',
-      'blob:https://example.com/abc-123',
-      'file:///var/tmp/x.jpg',
-    ])('image with local src "%s" still produces a dirty block', src => {
-      const r = parsePasteHtmlToBlocks(`<img src="${src}"/>`, STYLE);
-      expect(r.blocks[0].widgetKey).toBe('image');
-      if (r.blocks[0].widgetKey === 'image') {
-        expect(r.blocks[0].data.url).toBe(src);
-        expect(r.blocks[0].dirty).toBe(true);
-      }
-    });
-  });
-
   describe('list', () => {
     it('<ul> with multiple <li> produces multiple bullet list blocks', () => {
       const r = parsePasteHtmlToBlocks(
@@ -341,26 +306,6 @@ describe('parsePasteHtmlToBlocks', () => {
   });
 
   describe('mixed content', () => {
-    it('paragraph + image + heading produces 3 ordered blocks', () => {
-      const r = parsePasteHtmlToBlocks(
-        '<p>hello</p><img src="https://x.com/a.png"/><h1>title</h1>',
-        STYLE,
-      );
-      expect(r.blocks).toHaveLength(3);
-      expect(r.blocks[0].widgetKey).toBe('text');
-      expect(r.blocks[1].widgetKey).toBe('image');
-      expect(r.blocks[2].widgetKey).toBe('text');
-      expect(r.hasMedia).toBe(true);
-      expect(r.isInlineOnly).toBe(false);
-    });
-
-    it('list + paragraph + image preserves order', () => {
-      const r = parsePasteHtmlToBlocks(
-        '<ul><li>a</li></ul><p>middle</p><img src="x"/>',
-        STYLE,
-      );
-      expect(r.blocks.map(b => b.widgetKey)).toEqual(['text', 'text', 'image']);
-    });
 
     it('heading + ul: heading block before list blocks (heading not lost)', () => {
       // 用户实际场景：复制"标题行 + 一个 list"
@@ -430,19 +375,6 @@ describe('parsePasteHtmlToBlocks', () => {
   });
 
   describe('real-world-ish: copy from a web page', () => {
-    it('handles Google Docs-ish fragment', () => {
-      const html =
-        '<p dir="ltr">Hello <b>bold</b> and <a href="https://x.com">link</a></p>' +
-        '<p>Second line</p>' +
-        '<img src="https://example.com/img.jpg" alt="pic"/>';
-
-      const r = parsePasteHtmlToBlocks(html, STYLE);
-      expect(r.blocks.length).toBeGreaterThanOrEqual(3);
-      const types = r.blocks.map(b => b.widgetKey);
-      expect(types).toContain('text');
-      expect(types).toContain('image');
-      expect(r.hasMedia).toBe(true);
-    });
 
     it('handles Word-style bold with font-weight', () => {
       // Word 和一些编辑器输出 <span style="font-weight: bold"> 而非 <b>

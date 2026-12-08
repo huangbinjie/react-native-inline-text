@@ -7,7 +7,7 @@
  * EditorTextToolbar — 编辑器通用工具栏。
  *
  * 不是文本专属：在 inline 与 accessory 两种模式下，承载文本格式（粗体/斜体/
- * 下划线/删除线/对齐/缩进/链接/颜色/排版）、插入 block、插入媒体等所有编辑器
+ * 下划线/删除线/对齐/缩进/链接/颜色/排版）、插入 block等编辑器
  * 顶层快速操作。因此放在 editor-widgets/text/ 下。
  */
 import React from 'react';
@@ -24,12 +24,10 @@ import EraserLineSvg from "../../../../assets/svgs/icons/editor/eraser_line.svg"
 import IndentDecreaseLineSvg from "../../../../assets/svgs/icons/editor/indent_decrease_line.svg";
 import IndentIncreaseLineSvg from "../../../../assets/svgs/icons/editor/indent_increase_line.svg";
 import ItalicLineSvg from "../../../../assets/svgs/icons/editor/italic_line.svg";
-import PencilLineSvg from "../../../../assets/svgs/icons/editor/pencil_line.svg";
 import StrikethroughLineSvg from "../../../../assets/svgs/icons/editor/strikethrough_line.svg";
 import SubscriptLineSvg from "../../../../assets/svgs/icons/editor/subscript_line.svg";
 import SuperscriptLineSvg from "../../../../assets/svgs/icons/editor/superscript_line.svg";
 import UnderlineLineSvg from "../../../../assets/svgs/icons/editor/underline_line.svg";
-import Pic2LineSvg from "../../../../assets/svgs/icons/file/pic_2_line.svg";
 import AddLineSvg from "../../../../assets/svgs/icons/system/add_line.svg";
 import Delete2LineSvg from "../../../../assets/svgs/icons/system/delete_2_line.svg";
 import { RtePortal } from "../../editor/RtePortal";
@@ -108,13 +106,10 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
     mode,
     visible,
     onEditBlock,
-    onEditBookmark,
     onEditColor,
     onEditLink,
     onEditTypography,
     onInsertBlock,
-    onInsertMedia,
-    isMediaPicking,
     onMoveBlock,
     canMoveBlockUp,
     canMoveBlockDown,
@@ -129,10 +124,8 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
   if (
     !canRenderFormatting &&
     !onInsertBlock &&
-    !onInsertMedia &&
     !onMoveBlock &&
-    !onEditBlock &&
-    !onEditBookmark
+    !onEditBlock
   )
     return null;
   const toolbarContent = (
@@ -170,7 +163,7 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
               />
             ) : null}
 
-            {onInsertBlock && (hasFormatAction || onInsertMedia) ? (
+            {onInsertBlock && hasFormatAction ? (
               <ToolbarDivider />
             ) : null}
 
@@ -188,29 +181,6 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
                   else onEditBlock?.();
                 }}
                 prominent
-              />
-            ) : null}
-
-            {onEditBookmark ? (
-              <ToolbarIconButton
-                accessibilityLabel="Edit bookmark"
-                Icon={PencilLineSvg}
-                mode={mode}
-                onPress={onEditBookmark}
-              />
-            ) : null}
-
-            {onEditTypography && onInsertMedia ? <ToolbarDivider /> : null}
-
-            {onInsertMedia ? (
-              <ToolbarIconButton
-                accessibilityLabel="Insert media"
-                disabled={
-                  isMediaPicking || handle?.capabilities.insertBlock === false
-                }
-                Icon={Pic2LineSvg}
-                mode={mode}
-                onPress={onInsertMedia}
               />
             ) : null}
 

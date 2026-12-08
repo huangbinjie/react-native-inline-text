@@ -30,22 +30,35 @@ import {
 import type { EditorTextBlock } from "@package-test/components/molecules/editor-widgets/text/types";
 
 import { createEditorWidgetRegistry } from "../../../../jest/rteRegistry";
-import { plainLinkWidgetDefinition } from "@package-test/components/molecules/editor-widgets/structure/link/LinkWidget";
-import { linkCodec } from "@package-test/components/molecules/editor-widgets/structure/link/linkCodec";
+import { plainLinkWidgetDefinition } from "@package-test/components/molecules/editor-widgets/text/LinkWidget";
+import { linkCodec } from "@package-test/components/molecules/editor-widgets/text/linkCodec";
 import { textNodeDefinitions } from "@package-test/components/molecules/editor-widgets/text/textDefinitions";
 
 const registry = createEditorWidgetRegistry();
 registry.register(createRteWidgetDefinition({
-  ...linkCodec,
-  key: 'custom-inline-link',
-  wireType: 'link',
+  key: 'custom-annotation',
+  wireType: 'custom-annotation',
   kind: 'inline',
-  matches: node => Boolean(node.action || node.bookmarkId),
+  decode: (node, context) => ({
+    sourceNode: node,
+    runs: (node.children ?? []).flatMap(child =>
+      context.decode(child, node, context.link, [
+        ...(context.containers ?? []),
+        { key: String(node.id), sourceNode: node },
+      ]),
+    ),
+  }),
+  encode: data => data.sourceNode,
   component: () => null,
 }));
 const textDefinitions: RteWidgetDefinitions = [
   ...textNodeDefinitions,
-  plainLinkWidgetDefinition,
+  {
+    ...plainLinkWidgetDefinition,
+    matches: (node, registry) =>
+      node.customLink !== true &&
+      !!plainLinkWidgetDefinition.matches?.(node, registry),
+  },
 ];
 const text = (text: string): RichTextNode => ({ type: 'extended-text', text });
 const link = (fields: Partial<RichTextNode>): RichTextNode => ({
@@ -75,9 +88,9 @@ it.each([true, false])(
       key: 'external-link',
       ...linkCodec,
       wireType: 'link',
-      matches: node => Boolean(node.action || node.bookmarkId),
+      matches: node => node.customLink === true,
       kind: node =>
-        node.children?.some(child => child.type === 'media')
+        node.children?.some(child => child.type === 'external-block')
           ? 'block'
           : 'inline',
       component: () => null,
@@ -88,14 +101,12 @@ it.each([true, false])(
     registerBuiltInViewers(registry);
     if (!externalFirst) registry.register(external);
     const normal = link({ url: 'https://example.com' });
-    const inline = link({ bookmarkId: 'target' });
+    const inline = link({ customLink: true });
     const block = link({
-      action: 'open',
+      customLink: true,
       children: [
         {
-          type: 'media',
-          mediaType: 'IMAGE',
-          src: 'https://example.com/image.jpg',
+          type: 'external-block',
         },
       ],
     });
@@ -119,14 +130,14 @@ it.each([true, false])(
 it('keeps equal labels and empty URLs distinct and restores all fields from native link IDs', () => {
   const a = link({
     id: 'wire-a',
-    bookmarkId: 'anchor-a',
+    customId: 'target-a',
     future: { keep: true },
   });
   const b = link({
     id: 'wire-b',
-    action: 'open-details',
-    productId: 'product-b',
-    variantId: 'v-b',
+    customMode: 'open-details',
+    customEntityId: 'entity-b',
+    customVariantId: 'v-b',
   });
   const block = decode([a, text(' between '), b]);
   const linked = block.data.runs.filter(run => run.link);
@@ -144,29 +155,29 @@ it('keeps equal labels and empty URLs distinct and restores all fields from nati
   const saved = save(block).children;
   expect(saved[0]).toMatchObject({
     id: 'wire-a',
-    bookmarkId: 'anchor-a',
+    customId: 'target-a',
     url: '',
     future: { keep: true },
     children: [{ text: 'Edited label' }],
   });
   expect(saved[2]).toMatchObject({
     id: 'wire-b',
-    action: 'open-details',
-    productId: 'product-b',
-    variantId: 'v-b',
+    customMode: 'open-details',
+    customEntityId: 'entity-b',
+    customVariantId: 'v-b',
     url: '',
   });
   expect(JSON.stringify(saved)).not.toContain('data-rte');
 });
 
-it('groups formatted runs under one original link and preserves nested Bookmark wrappers', () => {
+it('groups formatted runs under one original link and preserves nested widget wrappers', () => {
   const source = link({
     id: 'link-a',
-    bookmarkId: 'destination',
+    customId: 'destination',
     children: [
       {
-        type: 'bookmark',
-        id: 'inner-anchor',
+        type: 'custom-annotation',
+        id: 'inner-annotation',
         hash: 'inner-hash',
         children: [text('First')],
       },
@@ -191,11 +202,11 @@ it('groups formatted runs under one original link and preserves nested Bookmark 
   expect(saved.children).toHaveLength(1);
   expect(saved.children[0]).toMatchObject({
     id: 'link-a',
-    bookmarkId: 'destination',
+    customId: 'destination',
   });
   expect(saved.children[0].children[0]).toMatchObject({
-    type: 'bookmark',
-    id: 'inner-anchor',
+    type: 'custom-annotation',
+    id: 'inner-annotation',
     hash: 'inner-hash',
   });
   expect(
@@ -206,13 +217,12 @@ it('groups formatted runs under one original link and preserves nested Bookmark 
   expect(saved.children[0].children[1].text).toBe('Second');
 });
 
-it('removes a link without removing its nested anchor metadata', () => {
+it('removes a link without removing its nested annotation metadata', () => {
   const block = decode([
     link({
-      action: 'form',
-      formId: 'form-a',
+      customId: 'link-a',
       children: [
-        { type: 'bookmark', id: 'anchor-a', children: [text('Content')] },
+        { type: 'custom-annotation', id: 'annotation-a', children: [text('Content')] },
       ],
     }),
   ]);
@@ -222,11 +232,11 @@ it('removes a link without removing its nested anchor metadata', () => {
   });
   block.dirty = true;
   const saved = save(block);
-  expect(saved.children[0]).toMatchObject({ type: 'bookmark', id: 'anchor-a' });
-  expect(JSON.stringify(saved)).not.toContain('formId');
+  expect(saved.children[0]).toMatchObject({ type: 'custom-annotation', id: 'annotation-a' });
+  expect(JSON.stringify(saved)).not.toContain('customId');
 });
 
-it('preserves Action fields when deleting part of a link and typing in its middle', () => {
+it('preserves custom fields when deleting part of a link and typing in its middle', () => {
   const block = decode([
     link({ action: 'open', targetId: 'target', children: [text('abcdef')] }),
   ]);

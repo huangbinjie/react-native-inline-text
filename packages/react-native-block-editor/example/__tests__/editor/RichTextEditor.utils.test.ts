@@ -1,5 +1,4 @@
 import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/edit/constants';
-import { buildRichTextNodesFromEditorBlock } from 'react-native-block-editor/editor/edit/utils';
 
 import {
   buildEnrichedHtmlFromTextBlock,
@@ -8,9 +7,6 @@ import {
 import { createTextBlock } from "@package-test/components/molecules/editor-widgets/text/textBlockFactory";
 import type { EditorTextBlock } from "@package-test/components/molecules/editor-widgets/text/types";
 
-import { createEditorWidgetRegistry } from "../../jest/rteRegistry";
-import { createTableBlock } from "@package-test/components/molecules/editor-widgets/structure/table/tableBuilder";
-import type { EditorTableBlock } from "@package-test/components/molecules/editor-widgets/structure/table/types";
 
 describe('RichTextEditor.utils link html', () => {
   it('builds enriched link html with standard quoted href attributes', () => {
@@ -390,132 +386,5 @@ describe('RichTextEditor.utils quote + color round-trip', () => {
         text: 'Quote',
       },
     ]);
-  });
-});
-
-describe('RichTextEditor.utils table cell serialization', () => {
-  it('assigns runtime identities to table rows and cells without serializing them', () => {
-    const block = createTableBlock({
-      children: [
-        {
-          children: [
-            { children: [], type: 'katana-table-cell' },
-            { children: [], type: 'katana-table-cell' },
-          ],
-          type: 'katana-table-row',
-        },
-        {
-          children: [{ children: [], type: 'katana-table-cell' }],
-          type: 'katana-table-row',
-        },
-      ],
-      type: 'katana-table',
-    });
-
-    const rowIds = block.data.rows.map(row => row.id);
-    const cellIds = block.data.rows.flatMap(row =>
-      row.cells.map(cell => cell.id),
-    );
-    expect(new Set(rowIds).size).toBe(rowIds.length);
-    expect(new Set(cellIds).size).toBe(cellIds.length);
-
-    const [serialized] = buildRichTextNodesFromEditorBlock(
-      block,
-      createEditorWidgetRegistry(),
-    );
-    expect(JSON.stringify(serialized)).not.toContain('table-row-');
-    expect(JSON.stringify(serialized)).not.toContain('table-cell-');
-  });
-
-  it('serializes edited cell html into rich table children', () => {
-    const tableBlock: EditorTableBlock = {
-      id: 'table-1',
-      widgetKey: 'table',
-      data: {
-        colCount: 1,
-        rows: [
-          {
-            id: 'row-1',
-            cells: [
-              {
-                id: 'cell-1',
-                html: '<html><p><span style="color: #e91e63"><a href="https://example.com">Pink</a></span></p></html>',
-                text: 'Pink',
-              },
-            ],
-          },
-        ],
-        sourceNode: { type: 'katana-table', width: '100%' },
-        width: '100%',
-      },
-    };
-
-    const [tableNode] = buildRichTextNodesFromEditorBlock(
-      tableBlock,
-      createEditorWidgetRegistry(),
-    );
-    const cellChildren = tableNode.children?.[0]?.children?.[0]?.children;
-
-    expect(cellChildren).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          children: expect.arrayContaining([
-            expect.objectContaining({
-              children: [
-                expect.objectContaining({
-                  style: expect.stringContaining('color: #e91e63'),
-                  text: 'Pink',
-                  type: 'extended-text',
-                }),
-              ],
-              type: 'link',
-              url: 'https://example.com',
-            }),
-          ]),
-          type: 'katana-paragraph',
-        }),
-      ]),
-    );
-  });
-
-  it('keeps original table cell metadata when the cell is untouched', () => {
-    const tableBlock: EditorTableBlock = {
-      id: 'table-1',
-      widgetKey: 'table',
-      data: {
-        colCount: 1,
-        rows: [
-          {
-            id: 'row-1',
-            cells: [
-              {
-                id: 'cell-1',
-                sourceNode: {
-                  cellWidth: '50%',
-                  headerState: 3,
-                  type: 'katana-table-cell',
-                },
-                text: 'Header',
-              },
-            ],
-            sourceNode: { type: 'katana-table-row', version: 1 },
-          },
-        ],
-        sourceNode: { type: 'katana-table', width: '100%' },
-        width: '100%',
-      },
-    };
-
-    const [tableNode] = buildRichTextNodesFromEditorBlock(
-      tableBlock,
-      createEditorWidgetRegistry(),
-    );
-    const cellNode = tableNode.children?.[0]?.children?.[0];
-
-    expect(cellNode).toMatchObject({
-      cellWidth: '50%',
-      headerState: 3,
-      type: 'katana-table-cell',
-    });
   });
 });

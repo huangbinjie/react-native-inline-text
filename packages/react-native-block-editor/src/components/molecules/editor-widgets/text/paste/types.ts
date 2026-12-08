@@ -46,8 +46,6 @@ export type Token =
 
 /** 顶层节点（粘贴流被拆解后的语义元素）。 */
 export type TopLevelNode =
-  | { kind: 'image'; src: string; width?: number; height?: number }
-  | { kind: 'video'; src: string; width?: number; height?: number }
   | {
       kind: 'text';
       runs: EditorTextRun[];

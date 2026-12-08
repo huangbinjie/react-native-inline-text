@@ -8,20 +8,12 @@ import { isNumber, isString } from 'es-toolkit';
 import { createTextBlock } from "./textBlockFactory";
 import type { EditorTextHeadingTag } from "./types";
 
-import {
-  type WidgetRegistry,
-  createWidgetBlockId,
-  decodeBlock,
-} from '../../editor/core/registry/WidgetRegistry';
+import { type WidgetRegistry } from '../../editor/core/registry/WidgetRegistry';
 import { decodeInlineText as decodeRuns } from '../../editor/core/text/inlineTextCodec';
 import { hasNativeInlineChildren } from '../../editor/core/text/inlineTextNodes';
 import type { EditorBlock, EditorTextRun } from '../../editor/edit/types';
 import type { RichTextNode } from '../../editor/types';
 import { generateId } from '../../editor/utils/random';
-import { normalizeMediaNode } from '../media/mediaData';
-import { inheritParagraphDecoratorPosition } from '../shared/rteNodePosition';
-import { decodeLinkedImage } from '../structure/link/linkedImageData';
-import { singleParagraphChild } from './textContainer';
 import { inferTextStyleFromNode } from './textNodeStyles';
 
 function inferHeadingTagFromNode(
@@ -207,31 +199,6 @@ export function decodeTextBlocks(
   if (node.type === 'list') return createTextBlocksFromListNode(node, registry);
   if (node.type === 'quote' || node.type === 'extended-quote')
     return createTextBlocksFromQuoteNode(node, registry);
-  if (node.type === 'paragraph' || node.type === 'katana-paragraph') {
-    const child = singleParagraphChild(node);
-    const widgetKey =
-      child && registry.getByWireType(child.type ?? '', child)?.key;
-    if (child?.type === 'link' && widgetKey === 'image') {
-      return [
-        {
-          id: createWidgetBlockId(),
-          widgetKey,
-          data: decodeLinkedImage(child, node.format),
-        },
-      ];
-    }
-    if (child && widgetKey === 'image') {
-      // Legacy Post HTML could wrap a standalone image in a paragraph.
-      // Project it as a media block just as the Post save boundary does.
-      const image = child.type === 'media' ? normalizeMediaNode(child) : child;
-      return [
-        decodeBlock(
-          inheritParagraphDecoratorPosition(image, node.format),
-          registry,
-        ),
-      ];
-    }
-  }
   if (!hasNativeInlineChildren(node, registry))
     return [
       {

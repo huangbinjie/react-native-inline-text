@@ -5,7 +5,6 @@ import { computeBlockInsertion } from '@rte-test/edit/utils/block-insertion';
 import { createTextBlock } from "@package-test/components/molecules/editor-widgets/text/textBlockFactory";
 import type { EditorTextBlock } from "@package-test/components/molecules/editor-widgets/text/types";
 
-import { createImageBlock } from "@package-test/components/molecules/editor-widgets/media/mediaBlockFactory";
 
 // ---------------------------------------------------------------------------
 // helpers
@@ -16,12 +15,12 @@ function makeTextBlock(text: string): EditorTextBlock {
 }
 
 function makeImageBlock(): EditorBlock {
-  return createImageBlock();
+  return { id: 'fixture-block', widgetKey: 'fixture', data: {} };
 }
 
 /**
  * 给 block id 打固定标签，方便断言 nextSelectedId / nextEditingId。
- * createTextBlock / createImageBlock 内部用 createEditorBlockId 生成随机 id，
+ * createTextBlock / fixture 内部用 createEditorBlockId 生成随机 id，
  * 这里覆盖回去。
  */
 function withId<T extends EditorBlock>(block: T, id: string): T {

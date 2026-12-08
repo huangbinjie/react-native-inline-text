@@ -6,17 +6,17 @@
 import React from 'react';
 import { Text, type TextStyle, View } from 'react-native';
 
-import { AppPressable } from "../../../../atoms/ui/AppPressable";
-import { EDITOR_LINK_STYLE } from "../../../editor/constants";
+import { AppPressable } from "../../../atoms/ui/AppPressable";
+import { EDITOR_LINK_STYLE } from "../../editor/constants";
 import type {
   RichTextNode,
   RichTextRenderContext,
-} from "../../../editor/types";
-import { resolveRenderFontFamily } from "../../../editor/utils/fontFamily";
+} from "../../editor/types";
+import { resolveRenderFontFamily } from "../../editor/utils/fontFamily";
 
-import { useRteWidget } from '../../../editor/core/context/RteWidgetContext';
-import type { WidgetViewProps } from '../../../editor/core/registry/types';
-import { hasNativeInlineChildren } from '../../../editor/core/text/inlineTextNodes';
+import { useRteWidget } from '../../editor/core/context/RteWidgetContext';
+import type { WidgetViewProps } from '../../editor/core/registry/types';
+import { hasNativeInlineChildren } from '../../editor/core/text/inlineTextNodes';
 import { readLinkUrl } from './linkCodec';
 import { resolveLinkTarget } from './linkRendering';
 
@@ -91,9 +91,7 @@ export function LinkViewer({
     );
   }
 
-  // RN block/media children cannot live in Text. A non-collapsable pressable
-  // keeps an empty anchor shell and lets image taps reach the link; media
-  // already uses the non-fullscreen projection in the shared media renderer.
+  // Registered block children cannot live inside a native Text.
   return (
     <AppPressable
       {...linkProps}

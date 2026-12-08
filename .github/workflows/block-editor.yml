@@ -39,7 +39,17 @@ jobs:
         run: npm pack --ignore-scripts --pack-destination packages/react-native-block-editor
       - name: Pack Block Editor
         working-directory: packages/react-native-block-editor
-        run: npm pack --ignore-scripts
+        run: |
+          npm pack --ignore-scripts --json | node -e '
+            const [{ files }] = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            const widgets = "src/components/molecules/editor-widgets/";
+            const hostWidgets = files.filter(({ path }) =>
+              path.startsWith(widgets) &&
+              !path.startsWith(widgets + "text/") &&
+              path !== widgets + "defaultWidgetDefinitions.ts"
+            );
+            if (hostWidgets.length) throw new Error("Host widgets in editor tarball");
+          '
       - name: Install from tarballs and check types
         working-directory: packages/react-native-block-editor/example
         run: |
