@@ -59,6 +59,11 @@ Hosts can compose `textNodeDefinitions` from `react-native-block-editor/text` an
 </RteErrorProvider>
 ```
 
+## Documentation
+
+- [Architecture and widget boundaries](./docs/editor-architecture.md)
+- [Document compatibility, editor interactions, and native input](./docs/rich-text-editor/README.md)
+- [Dynamic font registration](./docs/fonts/RTE%E5%8A%A8%E6%80%81%E5%AD%97%E4%BD%93%E6%B3%A8%E5%86%8C%E6%9C%BA%E5%88%B6.md)
 
 ## Candidate status
 
