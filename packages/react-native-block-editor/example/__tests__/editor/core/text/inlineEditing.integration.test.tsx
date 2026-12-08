@@ -112,12 +112,7 @@ jest.mock('react-native-image-picker', () => ({
 jest.mock('@package-test/hooks/useNotification', () => ({
   useNotification: () => ({ error: jest.fn() }),
 }));
-jest.mock('@package-test/components/atoms/ui/AppImage', () => ({
-  AppImage: (props: object) => {
-    const { View: NativeView } = jest.requireActual('react-native');
-    return <NativeView testID="link-media" {...props} />;
-  },
-}));
+
 
 // HTML is fixture notation; events below use the current native styled-text contract.
 function editorInputProps(input: ReactTestInstance) {
