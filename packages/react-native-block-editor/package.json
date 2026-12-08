@@ -46,6 +46,7 @@
     "react-native-worklets": "0.13.0"
   },
   "exports": {
+    "./text": "./src/text.ts",
     ".": "./src/index.ts",
     "./package.json": "./package.json",
     "./runtime": "./src/components/molecules/editor/runtime.ts",

@@ -10,9 +10,9 @@
  * 下划线/删除线/对齐/缩进/链接/颜色/排版）、插入 block等编辑器
  * 顶层快速操作。因此放在 editor-widgets/text/ 下。
  */
-import React from 'react';
-import { ScrollView, StyleSheet, View, processColor } from 'react-native';
-import { KeyboardStickyView } from 'react-native-keyboard-controller';
+import React from "react";
+import { ScrollView, StyleSheet, View, processColor } from "react-native";
+import { KeyboardStickyView } from "react-native-keyboard-controller";
 
 import ArrowDownLineSvg from "../../../../assets/svgs/icons/arrow/arrow_down_line.svg";
 import ArrowUpLineSvg from "../../../../assets/svgs/icons/arrow/arrow_up_line.svg";
@@ -44,14 +44,15 @@ import {
   ToolbarDivider,
   ToolbarIconButton,
   ToolbarPillButton,
-} from './toolbarButtons';
-import { styles } from './toolbarStyles';
+} from "./toolbarButtons";
+import { styles } from "./toolbarStyles";
+import type { TextToolbarExtensions } from "./toolbarExtensions";
 import {
   type EditorTextToolbarProps,
   useTextToolbarState,
-} from './useTextToolbarState';
+} from "./useTextToolbarState";
 
-export type { EditorTextToolbarProps } from './useTextToolbarState';
+export type { EditorTextToolbarProps } from "./useTextToolbarState";
 
 const IOS_TOOLBAR_OVERLAP = 12;
 const IOS_TOOLBAR_TOTAL_HEIGHT =
@@ -60,23 +61,26 @@ const IOS_TOOLBAR_TOTAL_HEIGHT =
 // 与其他 ToolbarIconButton 的 `<AppIcon size="lg" />`（=24pt，见 AppIcon ICON_SIZES）保持一致。
 
 const ALIGN_OPTIONS = [
-  { align: 'left', Icon: AlignLeftLineSvg },
-  { align: 'center', Icon: AlignCenterLineSvg },
-  { align: 'right', Icon: AlignRightLineSvg },
+  { align: "left", Icon: AlignLeftLineSvg },
+  { align: "center", Icon: AlignCenterLineSvg },
+  { align: "right", Icon: AlignRightLineSvg },
 ] as const;
 
-export function EditorTextToolbar(props: EditorTextToolbarProps) {
+export function EditorTextToolbar(
+  props: EditorTextToolbarProps & TextToolbarExtensions
+) {
+  const { toolbarActions, ToolbarBackground = NativeBlurView } = props;
   const [glassIsDark, setGlassIsDark] = React.useState<boolean | null>(null);
   const handleGlassAppearanceChange = React.useCallback(
     ({ nativeEvent }: GlassAppearanceChangeEvent) =>
       setGlassIsDark(nativeEvent.isDark),
-    [],
+    []
   );
   const canvasColor = processColor(
-    useOptionalRteHost()?.defaultBackgroundColor,
+    useOptionalRteHost()?.defaultBackgroundColor
   );
   const darkCanvas = (() => {
-    if (typeof canvasColor !== 'number') return false;
+    if (typeof canvasColor !== "number") return false;
     const red = (canvasColor >>> 16) & 255;
     const green = (canvasColor >>> 8) & 255;
     const blue = canvasColor & 255;
@@ -119,24 +123,19 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
     canRenderFormatting &&
     !formattingDisabled &&
     Boolean(onEditTypography);
-  const primaryActionLabel = onEditBlock ? 'Menu' : 'Format';
+  const primaryActionLabel = onEditBlock ? "Menu" : "Format";
 
-  if (
-    !canRenderFormatting &&
-    !onInsertBlock &&
-    !onMoveBlock &&
-    !onEditBlock
-  )
+  if (!canRenderFormatting && !onInsertBlock && !onMoveBlock && !onEditBlock)
     return null;
   const toolbarContent = (
     <View style={styles.shellShadow}>
       <View
-        style={mode === 'accessory' ? styles.accessoryRail : styles.inlineShell}
+        style={mode === "accessory" ? styles.accessoryRail : styles.inlineShell}
       >
         {/* Liquid Glass on iOS 26, with a matching blur on older versions. */}
-        <NativeBlurView
+        <ToolbarBackground
           variant="glass"
-          blurStyle={darkCanvas ? 'dark' : 'light'}
+          blurStyle={darkCanvas ? "dark" : "light"}
           onGlassAppearanceChange={handleGlassAppearanceChange}
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
@@ -163,9 +162,7 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
               />
             ) : null}
 
-            {onInsertBlock && hasFormatAction ? (
-              <ToolbarDivider />
-            ) : null}
+            {onInsertBlock && hasFormatAction ? <ToolbarDivider /> : null}
 
             {onEditTypography || onEditBlock ? (
               <ToolbarPillButton
@@ -308,14 +305,14 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
                 <>
                   <ToolbarDivider />
                   <ToolbarIconButton
-                    accessibilityLabel={t('MoveBlockUp')}
+                    accessibilityLabel={t("MoveBlockUp")}
                     disabled={!canMoveBlockUp}
                     Icon={ArrowUpLineSvg}
                     mode={mode}
                     onPress={() => onMoveBlock(-1)}
                   />
                   <ToolbarIconButton
-                    accessibilityLabel={t('MoveBlockDown')}
+                    accessibilityLabel={t("MoveBlockDown")}
                     disabled={!canMoveBlockDown}
                     Icon={ArrowDownLineSvg}
                     mode={mode}
@@ -328,10 +325,10 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
 
               {onEditLink ? (
                 <ToolbarPillButton
-                  accessibilityLabel={'Link'}
+                  accessibilityLabel={"Link"}
                   active={isLinkActive}
                   disabled={formattingDisabled}
-                  label={'Link'}
+                  label={"Link"}
                   mode={mode}
                   onPress={onEditLink}
                 />
@@ -339,7 +336,7 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
 
               {onEditColor ? (
                 <ColorIconButton
-                  accessibilityLabel={'Color'}
+                  accessibilityLabel={"Color"}
                   active={effectiveColorActive}
                   color={effectiveColor}
                   disabled={formattingDisabled}
@@ -351,6 +348,12 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
                   }
                 />
               ) : null}
+              {toolbarActions?.map(({ dividerBefore, ...action }) => (
+                <React.Fragment key={action.accessibilityLabel}>
+                  {dividerBefore ? <ToolbarDivider /> : null}
+                  <ToolbarIconButton {...action} mode={mode} />
+                </React.Fragment>
+              ))}
             </>
           </View>
         </ScrollView>
@@ -363,7 +366,7 @@ export function EditorTextToolbar(props: EditorTextToolbarProps) {
     </ToolbarDarkContext.Provider>
   );
 
-  if (mode === 'accessory') {
+  if (mode === "accessory") {
     return (
       <RtePortal>
         <KeyboardStickyView

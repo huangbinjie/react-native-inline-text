@@ -2,7 +2,8 @@
   "roots": [
     "components/molecules/rtePackage.ts",
     "components/molecules/app-drawer/DrawerContext.tsx",
-    "i18n/index.ts"
+    "i18n/index.ts",
+    "text.ts"
   ],
   "overrides": {
     "utils/system/logger.ts": "logger.ts",
@@ -227,6 +228,7 @@
     "components/molecules/editor-widgets/text/textNodeStyles.ts",
     "components/molecules/editor-widgets/text/toHtml.ts",
     "components/molecules/editor-widgets/text/toolbarButtons.tsx",
+    "components/molecules/editor-widgets/text/toolbarExtensions.ts",
     "components/molecules/editor-widgets/text/toolbarStyles.ts",
     "components/molecules/editor-widgets/text/types.ts",
     "components/molecules/editor-widgets/text/typographyDrawerStyles.ts",
@@ -422,6 +424,7 @@
     "index.ts",
     "store.ts",
     "svg.d.ts",
+    "text.ts",
     "themes/appTheme.ts",
     "themes/designTheme.ts",
     "utils/bridges/blurView.tsx",

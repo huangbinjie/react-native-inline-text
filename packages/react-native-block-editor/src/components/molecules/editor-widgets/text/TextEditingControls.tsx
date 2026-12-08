@@ -3,15 +3,16 @@
  * @date 2026-10-28
  * @description Default text tools own heading, quote and list controls and commands.
  */
-import React, { useImperativeHandle } from 'react';
+import React, { useImperativeHandle } from "react";
 
-import { useFocusedRegionData } from '../../editor/core/context/EditorBlockRegistryContext';
-import { useEditorCommands } from '../../editor/core/context/EditorCommandsContext';
-import type { TextControlsProps } from '../../editor/core/text/textControls';
-import { EditorTextToolbar } from './EditorTextToolbar';
-import { EditorTypographyDrawer } from './EditorTypographyDrawer';
-import type { EditorTextBlockData } from './types';
-import { useTypographyDrawerHandlers } from './useTypographyDrawerHandlers';
+import { useFocusedRegionData } from "../../editor/core/context/EditorBlockRegistryContext";
+import { useEditorCommands } from "../../editor/core/context/EditorCommandsContext";
+import type { TextControlsProps } from "../../editor/core/text/textControls";
+import type { TextToolbarExtensions } from "./toolbarExtensions";
+import { EditorTextToolbar } from "./EditorTextToolbar";
+import { EditorTypographyDrawer } from "./EditorTypographyDrawer";
+import type { EditorTextBlockData } from "./types";
+import { useTypographyDrawerHandlers } from "./useTypographyDrawerHandlers";
 
 export function TextEditingControls({
   ref,
@@ -24,7 +25,9 @@ export function TextEditingControls({
   onEditColor,
   onIndent,
   onSelectAlign,
-}: TextControlsProps) {
+  toolbarActions,
+  ToolbarBackground,
+}: TextControlsProps & TextToolbarExtensions) {
   const { focusedData: regionData } = useFocusedRegionData();
   const focusedData = regionData as EditorTextBlockData | null;
   const selectedTextBlock = toolbar.fallbackFocusedData
@@ -34,9 +37,9 @@ export function TextEditingControls({
   const firstFont =
     formatData?.runs[0]?.style.fontFamily ?? formatData?.style.fontFamily;
   const fontFamily = formatData?.runs.every(
-    run => run.style.fontFamily === firstFont,
+    (run) => run.style.fontFamily === firstFont
   )
-    ? (firstFont ?? null)
+    ? firstFont ?? null
     : null;
   const { blocks, getBlocks, updateBlocks, setHasChangesTrue } =
     useEditorCommands();
@@ -70,8 +73,13 @@ export function TextEditingControls({
   }));
   return (
     <>
-      <EditorTextToolbar {...toolbar} />
+      <EditorTextToolbar
+        {...toolbar}
+        toolbarActions={toolbarActions}
+        ToolbarBackground={ToolbarBackground}
+      />
       <EditorTypographyDrawer
+        ToolbarBackground={ToolbarBackground}
         // Heading 高亮以 React state 的 block.heading 为 source of truth。
         // native enrichedStyleState.h1.isActive 在 applyWholeBlockColor 调
         // ref.setValue(html) 会被清空（textStorage 重置 typingAttributes），

@@ -35,9 +35,34 @@
 import { createTextBlock } from "../textBlockFactory";
 import type { EditorTextBlock } from "../types";
 
-import type { EditorBlock, EditorTextStyle } from '../../../editor/edit/types';
-import { nodesToBlocks, parseBlockTokens } from './parser';
-import { decodeHtmlEntities, tokenizeHtml } from './tokenizer';
+import type { EditorBlock, EditorTextStyle } from "../../../editor/edit/types";
+import { nodesToBlocks, parseBlockTokens } from "./parser";
+import { decodeHtmlEntities, tokenizeHtml } from "./tokenizer";
+import type { Token } from "./types";
+
+const VOID_HTML_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+export interface ParsePasteHtmlOptions {
+  /** Return a host-owned block for an opening HTML element. */
+  parseEmbeddedElement?: (
+    tag: string,
+    attributes: string
+  ) => EditorBlock | undefined;
+}
 
 // ---------------------------------------------------------------------------
 // 公开入口
@@ -78,6 +103,7 @@ export interface ParsePasteHtmlResult {
 export function parsePasteHtmlToBlocks(
   rawHtml: string,
   fallbackStyle: EditorTextStyle,
+  options?: ParsePasteHtmlOptions
 ): ParsePasteHtmlResult {
   if (!rawHtml || !rawHtml.trim()) {
     return { blocks: [], hasMedia: false, isInlineOnly: true };
@@ -85,15 +111,15 @@ export function parsePasteHtmlToBlocks(
 
   // 去除常见的外层 envelope：<html>/<body>、Apple pasteboard 的 <!--StartFragment-->
   const cleaned = rawHtml
-    .replace(/<!--[^>]*-->/g, '')
-    .replace(/<\/?html[^>]*>/gi, '')
-    .replace(/<\/?body[^>]*>/gi, '')
-    .replace(/<\/?head[^>]*>/gi, '')
-    .replace(/<meta[^>]*>/gi, '')
+    .replace(/<!--[^>]*-->/g, "")
+    .replace(/<\/?html[^>]*>/gi, "")
+    .replace(/<\/?body[^>]*>/gi, "")
+    .replace(/<\/?head[^>]*>/gi, "")
+    .replace(/<meta[^>]*>/gi, "")
     .trim();
 
   // 完全不含 '<' → 视为纯文本，直接包装为单 text block
-  if (!cleaned.includes('<')) {
+  if (!cleaned.includes("<")) {
     const text = decodeHtmlEntities(cleaned);
     return {
       blocks: [createTextBlock(text, fallbackStyle, { dirty: true })],
@@ -103,14 +129,88 @@ export function parsePasteHtmlToBlocks(
   }
 
   const tokens = tokenizeHtml(cleaned);
-  const nodes = parseBlockTokens(tokens, fallbackStyle);
-  const blocks = nodesToBlocks(nodes, fallbackStyle);
-
-  const hasMedia = false;
+  let blocks: EditorBlock<unknown>[];
+  let hasMedia = false;
+  if (options?.parseEmbeddedElement) {
+    blocks = [];
+    // Reopen wrappers around each text fragment so inline styles and list/heading
+    // semantics survive an embedded block, including inside paragraphs.
+    const wrappers: Extract<Token, { kind: "tag" }>[] = [];
+    let pending: typeof tokens = [];
+    const flushText = () => {
+      const closing = [...wrappers].reverse().map((token) => ({
+        ...token,
+        closing: true,
+      }));
+      const textBlocks = nodesToBlocks(
+        parseBlockTokens([...pending, ...closing], fallbackStyle),
+        fallbackStyle
+      );
+      blocks.push(
+        ...textBlocks.filter((block) =>
+          (block as EditorTextBlock).data.runs.some(
+            (run) => run.text.length > 0
+          )
+        )
+      );
+      pending = [...wrappers];
+    };
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      if (token.kind === "tag" && !token.closing) {
+        const embedded = options.parseEmbeddedElement(token.name, token.attrs);
+        if (embedded) {
+          flushText();
+          blocks.push(embedded);
+          hasMedia = true;
+          // A host block replaces the whole element, including fallback content.
+          if (!/\/\s*>$/.test(token.raw) && !VOID_HTML_TAGS.has(token.name)) {
+            let depth = 1;
+            while (++index < tokens.length) {
+              const next = tokens[index];
+              if (next.kind === "tag" && next.name === token.name) {
+                depth += next.closing ? -1 : 1;
+                if (depth === 0) break;
+              }
+            }
+          }
+          continue;
+        }
+      }
+      pending.push(token);
+      if (token.kind !== "tag") continue;
+      if (token.closing) {
+        for (let match = wrappers.length - 1; match >= 0; match--) {
+          if (wrappers[match].name === token.name) {
+            wrappers.splice(match);
+            break;
+          }
+        }
+      } else if (
+        !/\/\s*>$/.test(token.raw) &&
+        !VOID_HTML_TAGS.has(token.name)
+      ) {
+        wrappers.push(token);
+      }
+    }
+    if (hasMedia) flushText();
+    else {
+      blocks = nodesToBlocks(
+        parseBlockTokens(tokens, fallbackStyle),
+        fallbackStyle
+      );
+    }
+  } else {
+    blocks = nodesToBlocks(
+      parseBlockTokens(tokens, fallbackStyle),
+      fallbackStyle
+    );
+  }
 
   const isInlineOnly =
+    !hasMedia &&
     blocks.length === 1 &&
-    blocks[0].widgetKey === 'text' &&
+    blocks[0].widgetKey === "text" &&
     (blocks[0] as EditorTextBlock).data.heading == null &&
     (blocks[0] as EditorTextBlock).data.listType == null;
 
@@ -129,7 +229,7 @@ export function parsePasteHtmlToBlocks(
  */
 export function fallbackPlainTextToBlock(
   text: string,
-  fallbackStyle: EditorTextStyle,
+  fallbackStyle: EditorTextStyle
 ): EditorBlock<unknown> {
   const decoded = decodeHtmlEntities(text);
   return createTextBlock(decoded, fallbackStyle, { dirty: true });

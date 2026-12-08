@@ -45,6 +45,8 @@ Import editors, renderers, and providers from `react-native-block-editor`. Custo
 
 Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending widget changes are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
 
+Hosts can compose `textNodeDefinitions` from `react-native-block-editor/text`. The same entry point exposes `TextEditingControls` for custom toolbar actions and `parsePasteHtmlToBlocks` for mapping pasted elements to host-owned blocks.
+
 ```tsx
 <RteErrorProvider showError={({ title, description }) => toast(title, description)}>
   <RteDefinitionsProvider definitions={defaultEditorWidgetDefinitions}>

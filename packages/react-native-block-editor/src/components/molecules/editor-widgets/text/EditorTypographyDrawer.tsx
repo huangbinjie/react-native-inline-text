@@ -27,10 +27,10 @@
  *   block.listType）。段落级语义, 是 source-of-truth —— native 不再参与 list/quote。
  * - **Align**：`uniformBlockStyle.align`（整块段落对齐）。整段是同一种对齐才高亮。
  */
-import { useBoolean } from 'ahooks';
-import React, { type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Portal } from 'react-native-paper';
+import { useBoolean } from "ahooks";
+import React, { type ReactNode } from "react";
+import { StyleSheet, View } from "react-native";
+import { Portal } from "react-native-paper";
 
 import BoldLineSvg from "../../../../assets/svgs/icons/editor/bold_line.svg";
 import IndentDecreaseLineSvg from "../../../../assets/svgs/icons/editor/indent_decrease_line.svg";
@@ -62,11 +62,12 @@ import { colors, fontWeight } from "../../../../themes/appTheme";
 import { text } from "../../../../themes/designTheme";
 import { NativeBlurView } from "../../../../utils/bridges/blurView";
 
-import { EditorFontOptions, fontPreviewRequests } from './EditorFontOptions';
-import { EditorFontSizeMenu } from './EditorFontSizeMenu';
-import { EditorParagraphMenu } from './EditorParagraphMenu';
-import { PRESET_TO_HEADING, findActiveHeadingKey } from './textFormatHelpers';
-import { styles } from './typographyDrawerStyles';
+import { EditorFontOptions, fontPreviewRequests } from "./EditorFontOptions";
+import type { TextToolbarExtensions } from "./toolbarExtensions";
+import { EditorFontSizeMenu } from "./EditorFontSizeMenu";
+import { EditorParagraphMenu } from "./EditorParagraphMenu";
+import { PRESET_TO_HEADING, findActiveHeadingKey } from "./textFormatHelpers";
+import { styles } from "./typographyDrawerStyles";
 
 /**
  * 预设由 `onSelectPreset` 按 PRESET_TO_HEADING 应用到正文。
@@ -77,12 +78,13 @@ import { styles } from './typographyDrawerStyles';
  * - `body` → 退出当前激活的 heading（普通段落）
  */
 export type EditorTypographyPresetId =
-  | 'title'
-  | 'heading'
-  | 'subheading'
-  | 'body';
+  | "title"
+  | "heading"
+  | "subheading"
+  | "body";
 
-interface EditorTypographyDrawerProps {
+interface EditorTypographyDrawerProps
+  extends Pick<TextToolbarExtensions, "ToolbarBackground"> {
   /**
    * 当前块的 heading tag（来自 React state `block.heading`），作为 PresetChip
    * 高亮的 source of truth。
@@ -98,7 +100,7 @@ interface EditorTypographyDrawerProps {
    * 当前块的 listType（'bullet'/'number'/null）。Bullet/Number tile 高亮的
    * source of truth（与 B/I/U/S 一样严格按 React state，不用 native state）。
    */
-  activeListType?: 'bullet' | 'number' | null;
+  activeListType?: "bullet" | "number" | null;
   /**
    * 当前块是否处于 quote 态（block.blockQuote）。Quote tile 高亮 source of truth。
    */
@@ -144,7 +146,7 @@ interface EditorTypographyDrawerProps {
    */
   onSelectAlign: React.ComponentProps<
     typeof EditorParagraphMenu
-  >['onSelectAlign'];
+  >["onSelectAlign"];
   onToggleBold: () => void;
   onToggleBulletList: () => void;
   onToggleItalic: () => void;
@@ -166,16 +168,16 @@ const TYPOGRAPHY_PRESET_OPTIONS: ReadonlyArray<{
   label: string;
   weight: number;
 }> = [
-  { id: 'title', label: 'Title', weight: fontWeight.xxl },
-  { id: 'subheading', label: 'Subtitle', weight: fontWeight.xl },
-  { id: 'heading', label: 'Heading', weight: fontWeight.sm },
-  { id: 'body', label: 'Body', weight: fontWeight.sm },
+  { id: "title", label: "Title", weight: fontWeight.xxl },
+  { id: "subheading", label: "Subtitle", weight: fontWeight.xl },
+  { id: "heading", label: "Heading", weight: fontWeight.sm },
+  { id: "body", label: "Body", weight: fontWeight.sm },
 ];
 
 function resolveActivePreset(
   state: EditorTextFormatState | null,
   activeHeading?: EditorTextHeadingTag | null,
-  fontSize = EDITOR_BODY_FONT_SIZE,
+  fontSize = EDITOR_BODY_FONT_SIZE
 ): EditorTypographyPresetId | null {
   // 优先信任 React state 的 heading：用户主动 toggle preset 后，
   // `handleChangeBlockTextHtml` 写回的 `block.heading` 是稳定 source of truth。
@@ -185,7 +187,7 @@ function resolveActivePreset(
   if (!heading && fontSize !== EDITOR_BODY_FONT_SIZE) return null;
   return (
     TYPOGRAPHY_PRESET_OPTIONS.find(
-      option => PRESET_TO_HEADING[option.id] === heading,
+      (option) => PRESET_TO_HEADING[option.id] === heading
     )?.id ?? null
   );
 }
@@ -263,6 +265,7 @@ export function EditorTypographyDrawer(props: EditorTypographyDrawerProps) {
 }
 
 function TypographyPanel({
+  ToolbarBackground = NativeBlurView,
   activeHeading,
   activeListType,
   activeQuote,
@@ -290,15 +293,14 @@ function TypographyPanel({
   const [showFonts, { set: setShowFonts }] = useBoolean(false);
   const defaultFamily = useOptionalRteHost()?.defaultFontFamily;
   const resolveFont = useRteFontResolver(
-    fontPreviewRequests(showFonts, fontFamily, defaultFamily),
+    fontPreviewRequests(showFonts, fontFamily, defaultFamily)
   );
-  const fontLabel =
-    fontFamily === 'system' ? 'Default' : (fontFamily ?? 'Mixed');
+  const fontLabel = fontFamily === "system" ? "Default" : fontFamily ?? "Mixed";
 
   const activePreset = resolveActivePreset(
     enrichedStyleState,
     activeHeading,
-    selectedStyle.fontSize,
+    selectedStyle.fontSize
   );
 
   // Format 抽屉在 heading 段落（Title / Heading / Subheading / 任意非 body 的
@@ -322,7 +324,7 @@ function TypographyPanel({
         <View pointerEvents="box-none" style={styles.overlay}>
           <View style={styles.panelShadow}>
             <View style={[styles.panel, showFonts && styles.fontsPanel]}>
-              <NativeBlurView
+              <ToolbarBackground
                 variant="glass"
                 blurStyle="light"
                 pointerEvents="none"
@@ -333,7 +335,7 @@ function TypographyPanel({
                   activeFamily={fontFamily}
                   defaultFamily={defaultFamily}
                   onBack={() => setShowFonts(false)}
-                  onSelect={family => {
+                  onSelect={(family) => {
                     if (family !== fontFamily) onSelectFontFamily(family);
                     setShowFonts(false);
                   }}
@@ -363,7 +365,7 @@ function TypographyPanel({
 
                   <View style={styles.presetLayout}>
                     <View style={styles.presetOptions}>
-                      {TYPOGRAPHY_PRESET_OPTIONS.map(option => (
+                      {TYPOGRAPHY_PRESET_OPTIONS.map((option) => (
                         <PresetChip
                           active={activePreset === option.id}
                           key={option.id}
@@ -375,6 +377,7 @@ function TypographyPanel({
                     </View>
                     <View style={styles.presetDivider} />
                     <EditorFontSizeMenu
+                      ToolbarBackground={ToolbarBackground}
                       onSelectFontSize={onSelectFontSize}
                       selectedFontSize={
                         activePreset === null
@@ -395,9 +398,9 @@ function TypographyPanel({
                           style={{
                             fontSize: 15,
                             fontFamily: resolveFont(
-                              fontFamily === 'system'
+                              fontFamily === "system"
                                 ? defaultFamily
-                                : (fontFamily ?? undefined),
+                                : fontFamily ?? undefined
                             ),
                           }}
                         >
@@ -409,7 +412,7 @@ function TypographyPanel({
                       </ActionTile>
                       <ActionTile
                         accessibilityLabel="Bullet list"
-                        active={activeListType === 'bullet'}
+                        active={activeListType === "bullet"}
                         onPress={onToggleBulletList}
                       >
                         <AppIcon
@@ -421,7 +424,7 @@ function TypographyPanel({
 
                       <ActionTile
                         accessibilityLabel="Numbered list"
-                        active={activeListType === 'number'}
+                        active={activeListType === "number"}
                         onPress={onToggleNumberList}
                       >
                         <AppIcon
@@ -556,7 +559,7 @@ function TypographyPanel({
                           // 这里始终反映「段落的当前 baseline 色」，与 Format 入口语义一致。
                           active={Boolean(
                             selectedStyle?.color &&
-                            !isDefaultTextColor(selectedStyle.color),
+                              !isDefaultTextColor(selectedStyle.color)
                           )}
                           onPress={onEditColor}
                         >

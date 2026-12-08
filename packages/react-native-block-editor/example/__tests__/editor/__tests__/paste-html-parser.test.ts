@@ -306,7 +306,6 @@ describe('parsePasteHtmlToBlocks', () => {
   });
 
   describe('mixed content', () => {
-
     it('heading + ul: heading block before list blocks (heading not lost)', () => {
       // 用户实际场景：复制"标题行 + 一个 list"
       // 朴素组合：直接相邻
@@ -375,7 +374,6 @@ describe('parsePasteHtmlToBlocks', () => {
   });
 
   describe('real-world-ish: copy from a web page', () => {
-
     it('handles Word-style bold with font-weight', () => {
       // Word 和一些编辑器输出 <span style="font-weight: bold"> 而非 <b>
       const html =
@@ -532,5 +530,59 @@ describe('parsePasteHtmlToBlocks', () => {
         expect(tailRun?.link).toBeNull();
       }
     });
+  });
+});
+
+describe('host embedded-element parser', () => {
+  const embedded = {
+    id: 'host-block',
+    widgetKey: 'host-embed',
+    data: { url: 'asset' },
+  } as import('react-native-block-editor/editor/edit/types').EditorBlock;
+
+  it('preserves embedded order and inline formatting inside a paragraph', () => {
+    const result = parseHtml(
+      '<p><b>before<img src="asset"/>after</b></p>',
+      STYLE,
+      {
+        parseEmbeddedElement: tag => (tag === 'img' ? embedded : undefined),
+      },
+    );
+    expect(result.blocks.map(block => block.widgetKey)).toEqual([
+      'text',
+      'host-embed',
+      'text',
+    ]);
+    expect(result.blocks[1]).toBe(embedded);
+    const text = [result.blocks[0], result.blocks[2]] as EditorTextBlock[];
+    expect(text.map(block => block.data.text)).toEqual(['before', 'after']);
+    expect(
+      text.every(block => block.data.runs.every(run => run.style.bold)),
+    ).toBe(true);
+    expect(result.hasMedia).toBe(true);
+    expect(result.isInlineOnly).toBe(false);
+  });
+
+  it('replaces paired markup and avoids empty text blocks from wrappers', () => {
+    const result = parseHtml(
+      '<div><p><video src="asset"><source src="fallback"/></video></p></div>',
+      STYLE,
+      {
+        parseEmbeddedElement: tag => (tag === 'video' ? embedded : undefined),
+      },
+    );
+    expect(result.blocks).toEqual([embedded]);
+    expect(result.hasMedia).toBe(true);
+  });
+
+  it('preserves the default parser when the host declines all elements', () => {
+    const html = '<h2>Title</h2><p><br /></p><ul><li>one</li><li>two</li></ul>';
+    const result = parseHtml(html, STYLE, {
+      parseEmbeddedElement: () => undefined,
+    });
+    expect(result.blocks.map(({ data }) => data)).toEqual(
+      parseHtml(html, STYLE).blocks.map(({ data }) => data),
+    );
+    expect(result.hasMedia).toBe(false);
   });
 });
