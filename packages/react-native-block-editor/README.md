@@ -67,6 +67,8 @@ Hosts can compose `textNodeDefinitions` from `react-native-block-editor/text` an
 
 ## Candidate status
 
-The standalone host keeps recent colors in memory and logs locally. The bundled SVGs come from Lucide. See the [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).
+The standalone host keeps recent colors in memory and logs locally. See the [file inventory](./RELEASE-INVENTORY.json) and [release checklist](./RELEASE-CHECKLIST.md).
 
-The editor preview is available on GitHub for iOS integration review. The editor package is marked `UNLICENSED` while its license is under review. See the [file inventory](./RELEASE-INVENTORY.json) and [release checklist](./RELEASE-CHECKLIST.md).
+## License
+
+React Native Block Editor is available under the [MIT License](./LICENSE). The bundled SVGs retain their [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).

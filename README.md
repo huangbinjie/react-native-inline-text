@@ -95,3 +95,7 @@ CI runs the typecheck, iOS simulator tests, and package preview on pull requests
 For a new npm package, publish the first version from the reviewed `main` checkout with `npm publish --access public`. Before tagging the next version, add an [npm trusted publisher](https://docs.npmjs.com/trusted-publishers/) for the GitHub owner `huangbinjie`, repository `react-native-inline-text`, and workflow filename `release.yml`. Allow direct `npm publish` and leave the environment field blank. Publish the first trusted version within two days of creating the configuration.
 
 [React Native Fabric commands](https://reactnative.dev/docs/the-new-architecture/fabric-component-native-commands) · [Android spans](https://developer.android.com/develop/ui/views/text-and-emoji/spans) · [Android InputConnection](https://developer.android.com/reference/android/view/inputmethod/InputConnection)
+
+## License
+
+React Native Inline Text is available under the [MIT License](./LICENSE).

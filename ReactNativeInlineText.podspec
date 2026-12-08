@@ -6,6 +6,7 @@ Pod::Spec.new do |s|
   s.name = "ReactNativeInlineText"
   s.version = package["version"]
   s.summary = package["description"]
+  s.license = { :type => package["license"], :file => "LICENSE" }
   s.homepage = "https://github.com/huangbinjie/react-native-inline-text"
   s.authors = "huangbinjie"
   s.platforms = { :ios => min_ios_version_supported }

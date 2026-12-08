@@ -1,6 +1,7 @@
 {
   "name": "react-native-inline-text",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Native inline rich-text editing and rendering for React Native",
   "repository": {
     "type": "git",
