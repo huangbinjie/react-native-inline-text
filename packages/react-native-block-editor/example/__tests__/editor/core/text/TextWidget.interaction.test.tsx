@@ -12,7 +12,7 @@ import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/core
 import { RichTextContainer } from '@rte-test/core/RichTextContainer';
 import { TextWidgetInput } from '@rte-test/core/text/TextWidget';
 
-import { EditorTextToolbar } from "@package-test/components/molecules/editor-widgets/text/EditorTextToolbar";
+import { EditorTextToolbar } from "@test-harness/ui/EditorTextToolbar";
 import { TextWidget } from "@package-test/components/molecules/editor-widgets/text/TextNodeEditor";
 import type { EditorTextBlockData } from "@package-test/components/molecules/editor-widgets/text/types";
 

@@ -11,6 +11,7 @@ import { createRteWidgetDefinition } from 'react-native-block-editor/editor/core
 import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/core/text/constants';
 import { buildBodyJsonFromEditorBlocks } from 'react-native-block-editor/editor/serialization/serialize';
 import { createRichTextViewRegistry } from 'react-native-block-editor/editor/view/createRichTextViewRegistry';
+import { textNodeDefinitions } from 'react-native-block-editor/text';
 import ts from 'typescript';
 
 import { buildRichTextNodesFromEditorBlock } from '@rte-test/edit/utils/serializer';
@@ -200,6 +201,18 @@ describe('editor extension boundary', () => {
     expect(readdirSync(widgetsRoot).sort()).toEqual(['defaultWidgetDefinitions.ts', 'text']);
     expect(existsSync(path.join(widgetsRoot, 'structure'))).toBe(false);
     expect(existsSync(path.join(widgetsRoot, 'media'))).toBe(false);
+  });
+
+  it('ships text commands and leaves toolbar and drawer UI to the host', () => {
+    const retiredModule = /^(?:components\/molecules\/(?:app-drawer|dropdown-menu|form)\/|.*\/(?:EditorTextToolbar|EditorTypographyDrawer|TextEditingControls|EditorColorDrawer|EditorLinkDrawer|EditorInsertBlockDrawer|ColorPickerDrawer)\.tsx$)/;
+    const shippedHostModules = sourceFiles(packageSource)
+      .map(file => path.relative(packageSource, file))
+      .filter(file => retiredModule.test(file));
+    expect(shippedHostModules).toEqual([]);
+    const text = textNodeDefinitions.find(definition => definition.key === 'text');
+    expect(text?.textBlocks).toHaveProperty('Commands');
+    expect(text?.textBlocks).not.toHaveProperty('Controls');
+    expect(text?.textBlocks).not.toHaveProperty('LinkDrawer');
   });
 
   it('keeps Post navigation outside the default link and text modules', () => {

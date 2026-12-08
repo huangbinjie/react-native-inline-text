@@ -10,7 +10,7 @@ import type { SvgProps } from 'react-native-svg';
 import type { RteDrawerRenderer } from '../../RtePortal';
 import type { EditorBlock } from '../../edit/types';
 import type { RichTextNode } from '../../types';
-import type { TextBlockRules } from '../registry/types';
+import type { EditorLinkDrawerProps } from '../context/RteEditorUiContext';
 import type { BlockInstance } from '../runtime/BlockInstance';
 
 export interface WidgetMenuContext<TData = unknown> {
@@ -28,7 +28,7 @@ export interface WidgetMenuContext<TData = unknown> {
   closeMenu(): void;
   /** Mount a widget-owned drawer in the current editor screen. */
   presentDrawer?: (render: RteDrawerRenderer) => void;
-  linkDrawer?: TextBlockRules['LinkDrawer'];
+  linkDrawer?: React.ComponentType<EditorLinkDrawerProps>;
   insertLineAbove?: () => void;
   insertLineBelow?: () => void;
 }

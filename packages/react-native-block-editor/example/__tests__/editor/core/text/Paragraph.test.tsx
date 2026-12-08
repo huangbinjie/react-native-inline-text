@@ -28,7 +28,7 @@ import { createRichTextViewRegistry } from 'react-native-block-editor/editor/vie
 import { Portal } from 'react-native-paper';
 
 import { RichTextContainer } from '@rte-test/core/RichTextContainer';
-import { act, fireEvent, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@test-harness/rteRender';
 
 import { Paragraph } from "@package-test/components/molecules/editor-widgets/text/Paragraph";
 import { TextBlockContent } from "@package-test/components/molecules/editor-widgets/text/TextBlockContent";
@@ -41,12 +41,12 @@ const mockTypographyDrawer = jest.fn(
     onSelectFontSize: (size: number) => void;
   }) => null,
 );
-jest.mock("@package-test/components/molecules/editor-widgets/text/EditorTypographyDrawer", () => ({
+jest.mock("@test-harness/ui/EditorTypographyDrawer", () => ({
   EditorTypographyDrawer: (props: Parameters<typeof mockTypographyDrawer>[0]) =>
     mockTypographyDrawer(props),
 }));
 
-jest.mock('@rte-test/core/text/drawers/EditorColorDrawer', () => ({
+jest.mock('@test-harness/ui/EditorColorDrawer', () => ({
   EditorColorDrawer: () => null,
 }));
 

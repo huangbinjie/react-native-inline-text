@@ -1,6 +1,18 @@
 import React from 'react';
 import { RteDefinitionsProvider } from 'react-native-block-editor';
 import { Portal } from 'react-native-paper';
+import { RteEditorUiProvider } from 'react-native-block-editor/controls';
+import { TextEditingControls } from './ui/TextEditingControls';
+import { EditorColorDrawer } from './ui/EditorColorDrawer';
+import { EditorLinkDrawer } from './ui/EditorLinkDrawer';
+import { EditorInsertBlockDrawer } from './ui/EditorInsertBlockDrawer';
+
+const editorUi = {
+  TextControls: TextEditingControls,
+  ColorDrawer: EditorColorDrawer,
+  LinkDrawer: EditorLinkDrawer,
+  InsertBlockDrawer: EditorInsertBlockDrawer,
+};
 
 import { render as nativeRender } from '@testing-library/react-native';
 
@@ -22,7 +34,9 @@ export function render(
   const Caller = options?.wrapper;
   const Wrapper = ({ children }: React.PropsWithChildren) => (
     <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
-      {Caller ? <Caller>{children}</Caller> : children}
+      <RteEditorUiProvider value={editorUi}>
+        {Caller ? <Caller>{children}</Caller> : children}
+      </RteEditorUiProvider>
     </RteDefinitionsProvider>
   );
   return nativeRender(ui, { ...options, wrapper: Wrapper });

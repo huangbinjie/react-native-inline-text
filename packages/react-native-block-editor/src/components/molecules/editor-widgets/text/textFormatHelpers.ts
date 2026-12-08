@@ -3,7 +3,7 @@
  * @date 2026-10-28
  * @description Shared native text command helpers for the default text controls.
  */
-import type { EditorTypographyPresetId } from "./EditorTypographyDrawer";
+import type { EditorTypographyPresetId } from "../../editor/core/text/textControls";
 import type { EditorTextHeadingTag } from "./types";
 import type {
   EditorTextFormatState,

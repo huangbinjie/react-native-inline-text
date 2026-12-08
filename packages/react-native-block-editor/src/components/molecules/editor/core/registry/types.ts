@@ -51,14 +51,7 @@ export interface WidgetDecodeContext {
 
 /** The injected text node set owns document shapes; the core owns text regions. */
 export interface TextBlockRules {
-  Controls?: React.ComponentType<
-    import('../text/textControls').TextControlsProps
-  >;
-  LinkDrawer?: React.ComponentType<
-    import('../text/drawers/EditorLinkDrawer').EditorLinkDrawerProps & {
-      getRootBlockInstances: () => readonly BlockInstance<CoreEditorBlock>[];
-    }
-  >;
+  Commands?: React.ComponentType<import('../text/textControls').TextCommandBridgeProps>;
   Scope?: React.ComponentType<{ children: React.ReactNode }>;
   native?: {
     toHtml(data: EditorTextBlockData): string;

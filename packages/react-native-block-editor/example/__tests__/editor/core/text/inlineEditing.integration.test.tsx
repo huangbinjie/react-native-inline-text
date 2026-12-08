@@ -20,7 +20,7 @@ import type { WidgetInputContent } from 'react-native-block-editor/editor/core/r
 import { BlockInstance } from 'react-native-block-editor/editor/core/runtime/BlockInstance';
 import { EnrichedTextSurface } from 'react-native-block-editor/editor/core/runtime/EnrichedTextSurface';
 import { DEFAULT_EDITOR_TEXT_STYLE } from 'react-native-block-editor/editor/core/text/constants';
-import { EditorInsertBlockDrawer } from 'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer';
+import { EditorInsertBlockDrawer } from '@test-harness/ui/EditorInsertBlockDrawer';
 import * as documentSerialization from 'react-native-block-editor/editor/serialization/serialize';
 import type { RichTextNode } from 'react-native-block-editor/editor/types';
 import { RteText } from 'react-native-block-editor/runtime';
@@ -34,7 +34,7 @@ import {
   act,
   fireEvent as nativeFireEvent,
   render,
-} from '@testing-library/react-native';
+} from '@test-harness/rteRender';
 
 import { HEADING_TEXT_STYLE_MAP } from '@package-test/components/molecules/editor-widgets/text/headingConstants';
 import type { EditorTextBlock } from '@package-test/components/molecules/editor-widgets/text/types';
@@ -45,7 +45,7 @@ import { externalLinkFixture } from '@test-harness/externalWidgetFixtures';
 import { defaultEditorWidgetDefinitions } from 'react-native-block-editor';
 
 jest.mock(
-  'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer',
+  '@test-harness/ui/EditorInsertBlockDrawer',
   () => ({
     EditorInsertBlockDrawer: () => null,
   }),
@@ -88,29 +88,26 @@ jest.mock('react-native-block-editor/editor/core/text/EnrichedInput', () => {
   };
 });
 jest.mock(
-  '@package-test/components/molecules/editor-widgets/text/EditorTextToolbar',
+  '@test-harness/ui/EditorTextToolbar',
   () => ({
     EditorTextToolbar: () => null,
   }),
 );
 jest.mock(
-  'react-native-block-editor/editor/core/text/drawers/EditorLinkDrawer',
+  '@test-harness/ui/EditorLinkDrawer',
   () => ({ EditorLinkDrawer: () => null }),
 );
-jest.mock('@rte-test/core/text/drawers/EditorColorDrawer', () => ({
+jest.mock('@test-harness/ui/EditorColorDrawer', () => ({
   EditorColorDrawer: () => null,
 }));
 jest.mock(
-  '@package-test/components/molecules/editor-widgets/text/EditorTypographyDrawer',
+  '@test-harness/ui/EditorTypographyDrawer',
   () => ({
     EditorTypographyDrawer: () => null,
   }),
 );
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
-}));
-jest.mock('@package-test/hooks/useNotification', () => ({
-  useNotification: () => ({ error: jest.fn() }),
 }));
 
 

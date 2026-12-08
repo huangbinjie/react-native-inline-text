@@ -225,18 +225,6 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
 
-jest.mock('reanimated-color-picker', () => ({
-  default: () => null,
-  HueSlider: () => null,
-  Panel1: () => null,
-  Panel5: () => null,
-}));
-
-
-jest.mock("@package-test/hooks/useNotification", () => ({
-  useNotification: () => ({ error: jest.fn() }),
-}));
-
 jest.mock("@package-test/utils/core/storage/storage", () => ({
   createStorage: () => ({
     get: () => null,
@@ -502,7 +490,7 @@ jest.mock('@rte-test/core/BlockRenderer', () => ({
   },
 }));
 
-jest.mock("@package-test/components/molecules/editor-widgets/text/EditorTextToolbar", () => ({
+jest.mock("@test-harness/ui/EditorTextToolbar", () => ({
   EditorTextToolbar: (props: any) => {
     const R = require('react');
     const { View } = require('react-native');
@@ -539,18 +527,13 @@ jest.mock("@package-test/components/molecules/editor-widgets/text/EditorTextTool
 }));
 
 jest.mock(
-  'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer',
+  '@test-harness/ui/EditorInsertBlockDrawer',
   () => ({
     EditorInsertBlockDrawer: () => null,
   }),
 );
 
-jest.mock("@package-test/components/atoms/ui/tabs", () => ({
-  TabPane: () => null,
-  Tabs: () => null,
-}));
-
-jest.mock('@rte-test/core/text/drawers/EditorColorDrawer', () => {
+jest.mock('@test-harness/ui/EditorColorDrawer', () => {
   const R = require('react');
   const { Pressable, Text, View, TextInput } = require('react-native');
   return {
@@ -593,60 +576,14 @@ jest.mock('@rte-test/core/text/drawers/EditorColorDrawer', () => {
 });
 
 jest.mock(
-  'react-native-block-editor/editor/core/text/drawers/EditorLinkDrawer',
+  '@test-harness/ui/EditorLinkDrawer',
   () => ({
     EditorLinkDrawer: () => null,
   }),
 );
 
-// === 重 RN 容器 mock —— 让 EditorColorDrawer 的 Save 按钮作为真实 DOM 节点存在 ===
-jest.mock("@package-test/components/molecules/app-drawer/AppDrawer", () => {
-  const R = require('react');
-
-  return {
-    AppDrawer: ({
-      children,
-      footer,
-    }: {
-      children: React.ReactNode;
-      footer?: React.ReactNode;
-    }) => R.createElement(R.Fragment, null, children, footer),
-  };
-});
-
-jest.mock("@package-test/components/molecules/footer/FooterButtons", () => {
-  const R = require('react');
-  const { Pressable, Text } = require('react-native');
-
-  return {
-    FooterButtons: ({
-      children,
-      onPress,
-      disabled,
-      secondaryText,
-      onSecondaryPress,
-    }: any) =>
-      R.createElement(
-        R.Fragment,
-        null,
-        onSecondaryPress
-          ? R.createElement(
-              Pressable,
-              { testID: 'drawer-secondary', onPress: onSecondaryPress },
-              R.createElement(Text, null, secondaryText),
-            )
-          : null,
-        R.createElement(
-          Pressable,
-          { testID: 'drawer-primary', onPress: onPress, disabled: disabled },
-          R.createElement(Text, null, children),
-        ),
-      ),
-  };
-});
-
 // EditorTypographyDrawer 仍 mock 成空 —— 只捕获 onEditColor 入口 prop
-jest.mock("@package-test/components/molecules/editor-widgets/text/EditorTypographyDrawer", () => ({
+jest.mock("@test-harness/ui/EditorTypographyDrawer", () => ({
   EditorTypographyDrawer: (props: MockedTypographyDrawerProps) => {
     mockLatestTypographyDrawerProps = props;
     return null;

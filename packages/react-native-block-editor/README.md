@@ -35,7 +35,7 @@ bundle exec pod install --project-directory=ios
 npm run ios
 ```
 
-The example uses React Native Gesture Handler, Keyboard Controller, React Native Paper, React Navigation and the exported English i18next instance. Its Babel and Metro configs enable Worklets, SVG imports and the Zod export-namespace transform. In the input library repository the example installs the native package packed from the same checkout.
+The example uses React Native Gesture Handler, Keyboard Controller, React Native Paper, React Navigation and the exported English i18next instance. Its Babel and Metro configs enable Worklets and SVG imports. In the input library repository the example installs the native package packed from the same checkout.
 
 ## Connect an editor
 
@@ -45,17 +45,20 @@ Import editors, renderers, and providers from `react-native-block-editor`. Custo
 
 Read `await editorRef.current.prepareSave()` before saving a document. Call it from the save action so native input and pending widget changes are committed. Pass that JSON back as `initialBodyJson` when opening the editor again.
 
-Hosts can compose `textNodeDefinitions` from `react-native-block-editor/text`. The same entry point exposes `TextEditingControls` for custom toolbar actions and `parsePasteHtmlToBlocks` for mapping pasted elements to host-owned blocks.
+Hosts can compose `textNodeDefinitions` from `react-native-block-editor/text` and use `parsePasteHtmlToBlocks` to map pasted elements to host-owned blocks. Use `RteEditorUiProvider` from `react-native-block-editor/controls` to mount your toolbar, Format panel, link and color editors, and block picker. Text controls receive selection-aware formatting commands, and picker slots receive the editor’s save or insert callbacks. The editable surface can run without these optional controls.
 
 ```tsx
 <RteErrorProvider showError={({ title, description }) => toast(title, description)}>
   <RteDefinitionsProvider definitions={defaultEditorWidgetDefinitions}>
-    <RtePortalHost>
-      <RichTextEditor ref={editorRef} initialBodyJson={bodyJson} />
-    </RtePortalHost>
+    <RteEditorUiProvider value={{ TextControls: MyTextControls }}>
+      <RtePortalHost>
+        <RichTextEditor ref={editorRef} initialBodyJson={bodyJson} />
+      </RtePortalHost>
+    </RteEditorUiProvider>
   </RteDefinitionsProvider>
 </RteErrorProvider>
 ```
+
 
 ## Candidate status
 

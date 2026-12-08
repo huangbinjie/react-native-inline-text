@@ -217,28 +217,6 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 
-jest.mock('@react-navigation/stack', () => ({
-  createStackNavigator: () => ({
-    Navigator: () => {
-      throw new Error(
-        'Provide a controlled @react-navigation/stack mock for navigator rendering.',
-      );
-    },
-    Screen: () => {
-      throw new Error(
-        'Provide a controlled @react-navigation/stack mock for screen rendering.',
-      );
-    },
-  }),
-}));
-
-jest.mock('@react-navigation/elements', () => {
-  const React = require('react');
-  return {
-    HeaderHeightContext: React.createContext(undefined),
-  };
-});
-
 jest.mock('@react-native-clipboard/clipboard', () =>
   require('@react-native-clipboard/clipboard/jest/clipboard-mock'),
 );

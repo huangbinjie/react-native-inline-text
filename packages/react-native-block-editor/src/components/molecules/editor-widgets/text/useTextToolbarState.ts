@@ -9,6 +9,7 @@
 import { useMemoizedFn } from 'ahooks';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { EditorTextToolbarProps } from '../../editor/core/text/textControls';
 
 import type { EditorTextBlockData } from "./types";
 import {
@@ -37,40 +38,6 @@ import {
 } from "../../editor/runtime";
 import { isDefaultTextColor } from "../../editor/utils/colors";
 
-export interface EditorTextToolbarProps {
-  /**
-   * 上下文尚无 focusedData 时的兜底数据（如 accessory 模式下的当前选中文本块）。
-   * 只需 `EditorTextBlockData`——本组件仅读 `heading`/`style`/`runs`，
-   * 不使用 `BlockData` 额外携带的 `defaultStyle`（context 产出的 registryFocusedData
-   * 仍是完整 BlockData）。
-   */
-  fallbackFocusedData?: EditorTextBlockData | null;
-  /**
-   * drawer 可见性状态和打开回调。
-   * 主入口管理抽屉可见性（用于键盘处理），toolbar 读取并渲染按钮 active 状态。
-   */
-  isTypographyActive?: boolean;
-  isColorActive?: boolean;
-  isLinkActive?: boolean;
-  onEditColor?: () => void;
-  onEditLink?: () => void;
-  onEditTypography?: () => void;
-  /** collapsed caret 上尚未写入 runs 的下一次输入颜色。 */
-  typingColorOverride?: string | null;
-  mode: 'inline' | 'accessory';
-  /**
-   * accessory 模式下控制 toolbar 内容的显隐。
-   * KeyboardStickyView 始终挂载（确保首次 keyboard 打开时已订阅 animated value），
-   * 仅通过 visible 切换内容渲染。
-   */
-  visible?: boolean;
-  /** 编辑器级操作：插入新块（由 EditorCommandsContext 提供） */
-  onInsertBlock?: () => void;
-  /** Document-level reordering; omitted while a nested input is focused. */
-  onMoveBlock?: (delta: -1 | 1) => void;
-  canMoveBlockUp?: boolean;
-  canMoveBlockDown?: boolean;
-}
 export function useTextToolbarState({
   isTypographyActive = false,
   isColorActive: _isColorActiveProp = false,

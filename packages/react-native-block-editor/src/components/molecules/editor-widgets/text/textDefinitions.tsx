@@ -3,6 +3,7 @@
  * @date 2026-10-27
  * @description Default document nodes injected through the existing WidgetRegistry.
  */
+import { TextCommandBridge } from './TextCommandBridge';
 import { useCallback } from 'react';
 
 import {
@@ -33,7 +34,6 @@ import { renderRichTextBlockNode } from '../../editor/view/renderers/renderBlock
 import { Paragraph } from './Paragraph';
 import { TextBlockFrame } from './TextBlockFrame';
 import { TextContainerWidget } from './TextContainerWidget';
-import { TextEditingControls } from './TextEditingControls';
 import { TextNodeScope, useListMarkerLayout } from './TextNodeScope';
 import {
   renderHeadingNode,
@@ -196,7 +196,7 @@ const textNodes: WidgetDefinition<
   wireType: 'katana-paragraph',
   wireTypes: textBlockWireTypes,
   textBlocks: {
-    Controls: TextEditingControls,
+    Commands: TextCommandBridge,
     indent: indentTextNode,
     Scope: TextNodeScope,
     native: {

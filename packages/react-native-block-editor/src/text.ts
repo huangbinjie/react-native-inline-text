@@ -4,11 +4,6 @@
  * @description Curated default text-node APIs for host composition.
  */
 export { textNodeDefinitions } from "./components/molecules/editor-widgets/text/textDefinitions";
-export { TextEditingControls } from "./components/molecules/editor-widgets/text/TextEditingControls";
-export type {
-  TextToolbarAction,
-  TextToolbarBackgroundProps,
-} from "./components/molecules/editor-widgets/text/toolbarExtensions";
 export {
   parsePasteHtmlToBlocks,
   fallbackPlainTextToBlock,

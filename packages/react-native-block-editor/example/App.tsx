@@ -12,7 +12,6 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { PaperProvider } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
-  DrawerProvider,
   RichTextEditor,
   type RichTextEditorHandle,
   RichTextRenderer,
@@ -21,20 +20,37 @@ import {
   defaultEditorWidgetDefinitions,
   rteI18n,
 } from 'react-native-block-editor';
+import { RteEditorUiProvider } from 'react-native-block-editor/controls';
+import { exampleEditorUi } from './controls/ExampleControls';
 
 const initial = JSON.stringify({
   root: {
     type: 'root',
     children: [
-      { type: 'katana-paragraph', children: [{ type: 'extended-text', text: 'The reading room' }] },
-      { type: 'katana-paragraph', children: [{ type: 'extended-text', text: 'Add a note or try formatting this line.' }] },
+      {
+        type: 'katana-paragraph',
+        children: [{ type: 'extended-text', text: 'The reading room' }],
+      },
+      {
+        type: 'katana-paragraph',
+        children: [
+          {
+            type: 'extended-text',
+            text: 'Add a note or try formatting this line.',
+          },
+        ],
+      },
     ],
   },
 });
 
 function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.button}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={styles.button}
+    >
       <Text style={styles.buttonLabel}>{label}</Text>
     </Pressable>
   );
@@ -63,21 +79,52 @@ function DocumentExample() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.title}>{editing ? 'Edit document' : 'Preview'}</Text>
+        <Text style={styles.title}>
+          {editing ? 'Edit document' : 'Preview'}
+        </Text>
         {editing ? (
           <>
-            <Action label="Undo" onPress={() => { editor.current?.undo(); }} />
-            <Action label="Redo" onPress={() => { editor.current?.redo(); }} />
-            <Action label={saving ? 'Saving…' : 'Save'} onPress={() => { void save(); }} />
+            <Action
+              label="Undo"
+              onPress={() => {
+                editor.current?.undo();
+              }}
+            />
+            <Action
+              label="Redo"
+              onPress={() => {
+                editor.current?.redo();
+              }}
+            />
+            <Action
+              label={saving ? 'Saving…' : 'Save'}
+              onPress={() => {
+                void save();
+              }}
+            />
           </>
-        ) : <Action label="Edit saved document" onPress={() => setEditing(true)} />}
+        ) : (
+          <Action
+            label="Edit saved document"
+            onPress={() => setEditing(true)}
+          />
+        )}
       </View>
       {!!error && <Text accessibilityRole="alert">{error}</Text>}
       <RtePortalHost>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.content}
+        >
           {editing ? (
-            <RichTextEditor ref={editor} initialBodyJson={body} autoFocusEmpty={false} />
-          ) : <RichTextRenderer bodyJson={body} />}
+            <RichTextEditor
+              ref={editor}
+              initialBodyJson={body}
+              autoFocusEmpty={false}
+            />
+          ) : (
+            <RichTextRenderer bodyJson={body} />
+          )}
         </ScrollView>
       </RtePortalHost>
     </SafeAreaView>
@@ -91,8 +138,12 @@ export default function App() {
         <PaperProvider>
           <NavigationContainer>
             <I18nextProvider i18n={rteI18n}>
-              <RteDefinitionsProvider definitions={defaultEditorWidgetDefinitions}>
-                <DrawerProvider><DocumentExample /></DrawerProvider>
+              <RteDefinitionsProvider
+                definitions={defaultEditorWidgetDefinitions}
+              >
+                <RteEditorUiProvider value={exampleEditorUi}>
+                  <DocumentExample />
+                </RteEditorUiProvider>
               </RteDefinitionsProvider>
             </I18nextProvider>
           </NavigationContainer>
@@ -105,9 +156,21 @@ export default function App() {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   screen: { flex: 1, backgroundColor: '#fff' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 4, padding: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: '#ddd' },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderColor: '#ddd',
+  },
   title: { flex: 1, fontWeight: '600', fontSize: 17, color: '#151515' },
   content: { padding: 16, flexGrow: 1 },
-  button: { borderRadius: 8, backgroundColor: '#eee', paddingHorizontal: 10, paddingVertical: 8 },
+  button: {
+    borderRadius: 8,
+    backgroundColor: '#eee',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
   buttonLabel: { color: '#151515' },
 });

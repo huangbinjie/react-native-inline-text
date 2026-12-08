@@ -1,3 +1,5 @@
+This example installs the editor package from a packed archive. `controls/ExampleControls.tsx` supplies its toolbar and panels through `RteEditorUiProvider` from `react-native-block-editor/controls`. The package owns text commands, selection, document data and node rendering. The example owns buttons, modal presentation and inputs.
+
 This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
 
 # Getting Started

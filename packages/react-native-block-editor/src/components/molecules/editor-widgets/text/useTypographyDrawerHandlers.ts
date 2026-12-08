@@ -3,10 +3,9 @@
  * @date 2026-10-28
  * @description Default text formatting commands, composed by behavior over one region session.
  */
-import type { EditorTypographyPresetId } from "./EditorTypographyDrawer";
+import type { TextFormatCommands } from "../../editor/core/text/textControls";
 import type { EditorTextFormatState } from "../../editor/core/text/inlineTextInputTypes";
 import type { EditorTextSelectionRange } from "../../editor/edit/types";
-import type { EditorTextLinkDraft } from "../../editor/edit/types";
 
 import type { AnyEditorBlock } from './textFormatHelpers';
 import { useTextBlockStyles } from './useTextBlockStyles';
@@ -38,27 +37,9 @@ export interface UseTypographyDrawerHandlersArgs {
   setHasChangesTrue: () => void;
 }
 
-export interface TypographyDrawerHandlers {
-  handleSelectTypographyPreset: (preset: EditorTypographyPresetId) => void;
-  handleSelectTypographyFontFamily: (fontFamily: string) => void;
-  handleSelectTypographyFontSize: (fontSize: number) => void;
-  handleTypographyToggleBold: () => void;
-  handleTypographyToggleItalic: () => void;
-  handleTypographyToggleStrikethrough: () => void;
-  handleTypographyToggleUnderline: () => void;
-  handleToggleTypographyBulletList: () => void;
-  handleToggleTypographyNumberList: () => void;
-  handleToggleTypographyQuote: () => void;
-  applyColor: (color: string | undefined) => void;
-  applyWholeBlockColor: (color: string | undefined) => void;
-  /** color 抽屉 submit/remove：range → 区间涂色；collapsed → typing color */
-  applyColorSelectionAware: (color: string | undefined) => void;
-  /** link 抽屉 submit */
-  handleSubmitLink: (nextDraft: EditorTextLinkDraft) => void;
-}
 export function useTypographyDrawerHandlers(
   args: UseTypographyDrawerHandlersArgs,
-): TypographyDrawerHandlers {
+): TextFormatCommands {
   const session = useTextFormatSession(args);
   const styles = useTextBlockStyles(session);
   const heading = useTextNodeHeading(

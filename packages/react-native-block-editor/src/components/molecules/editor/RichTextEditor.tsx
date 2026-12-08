@@ -32,8 +32,7 @@ import {
 } from 'react-native';
 
 import { AppPressable } from "../../atoms/ui/AppPressable";
-import { EditorColorDrawer } from "./core/text/drawers/EditorColorDrawer";
-import { EditorLinkDrawer } from "./core/text/drawers/EditorLinkDrawer";
+import type { TextFormatCommands } from "./core/text/textControls";
 import { type EditorTextFormatState } from "./core/text/inlineTextInputTypes";
 import {
   type TypingColorOverrideEntry,
@@ -72,6 +71,7 @@ import { EditorBlockStyleActionsProvider } from './core/context/EditorBlockStyle
 import type { EditorBlockStyleActions } from './core/context/EditorBlockStyleActionsContext';
 import { EditorCommandsProvider } from './core/context/EditorCommandsContext';
 import { useRteDefinitions } from './core/context/RteDefinitionsContext';
+import { type InsertBlockType, useRteEditorUi } from './core/context/RteEditorUiContext';
 import { useOptionalRteHost } from './core/context/RteHostContext';
 import { RteFontScope } from './core/fonts/RteFontScope';
 import type { FontRuntime } from './core/fonts/fontRuntime';
@@ -89,8 +89,6 @@ import type {
   SortableDropPlacement,
 } from './core/sortableBlockTypes';
 import { DEFAULT_EDITOR_TEXT_STYLE } from './edit/constants';
-import { EditorInsertBlockDrawer } from './edit/insert-block/EditorInsertBlockDrawer';
-import type { InsertBlockType } from './edit/insert-block/constants';
 import type {
   EditorBlock,
   EditorBlockLayout,
@@ -1655,9 +1653,8 @@ function RichTextEditorInner({
     ],
   );
 
-  const textControlsRef =
-    useRef<import('./core/text/textControls').TextControlsHandle>(null);
-  const textControlsSession = {
+  const textCommandsRef = useRef<TextFormatCommands>(null);
+  const textCommandsSession = {
     drawerSelectionRef,
     selectedTextSelection: selectedTextSelection ?? focusedSelection,
     enrichedStyleStates,
@@ -1665,29 +1662,28 @@ function RichTextEditorInner({
     keepEditingTextOnDrawerBlurRef,
     setLinkDrawerVisible,
     requestSelectedTextFocus,
-    setHasChangesTrue,
   };
   const handleTypographyToggleBold = useMemoizedFn(() =>
-    textControlsRef.current?.toggleBold(),
+    textCommandsRef.current?.handleTypographyToggleBold(),
   );
   const handleTypographyToggleItalic = useMemoizedFn(() =>
-    textControlsRef.current?.toggleItalic(),
+    textCommandsRef.current?.handleTypographyToggleItalic(),
   );
   const handleTypographyToggleUnderline = useMemoizedFn(() =>
-    textControlsRef.current?.toggleUnderline(),
+    textCommandsRef.current?.handleTypographyToggleUnderline(),
   );
   const handleTypographyToggleStrikethrough = useMemoizedFn(() =>
-    textControlsRef.current?.toggleStrikethrough(),
+    textCommandsRef.current?.handleTypographyToggleStrikethrough(),
   );
   const applyWholeBlockColor = (color: string | undefined) =>
-    textControlsRef.current?.applyWholeBlockColor(color);
+    textCommandsRef.current?.applyWholeBlockColor(color);
   const applyColorSelectionAware = (color: string | undefined) =>
-    textControlsRef.current?.applyColorSelectionAware(color);
+    textCommandsRef.current?.applyColorSelectionAware(color);
   const handleSubmitLinkCommand = (draft: EditorTextLinkDraft) =>
-    textControlsRef.current?.submitLink(draft);
+    textCommandsRef.current?.handleSubmitLink(draft);
   const textBlockRules = widgetRegistry.getByKey('text')?.textBlocks;
-  const TextControls = textBlockRules?.Controls;
-  const LinkDrawer = textBlockRules?.LinkDrawer ?? EditorLinkDrawer;
+  const TextCommands = textBlockRules?.Commands;
+  const { TextControls, LinkDrawer, ColorDrawer, InsertBlockDrawer } = useRteEditorUi();
 
   const handleCloseColorDrawer = () => {
     // 用户没涂色（滑动关闭/点外）→ restore 打开瞬间的 selection 并重算 input style。
@@ -1696,7 +1692,7 @@ function RichTextEditorInner({
   };
 
   const handleOpenColorDrawerFromTypography = useCallback(() => {
-    if (!selectedTextBlock && !isEditingChildRegion) {
+    if (!ColorDrawer || (!selectedTextBlock && !isEditingChildRegion)) {
       return;
     }
 
@@ -1725,6 +1721,7 @@ function RichTextEditorInner({
     setTypographyDrawerVisible(false);
     setColorDrawerVisible(true);
   }, [
+    ColorDrawer,
     activeEditorSelection,
     cancelMove,
     focusedData?.style.color,
@@ -2236,7 +2233,7 @@ function RichTextEditorInner({
     isColorActive: colorDrawerVisible,
     isLinkActive: linkDrawerVisible,
     typingColorOverride: effectiveTypingColorOverride,
-    onEditColor: () => {
+    onEditColor: ColorDrawer ? () => {
       cancelMove();
       // blur 只为消除 responder 争抢；arm keepEditingTextOnDrawerBlurRef 防 onBlur
       // 把 registry.focusedId 误清（TextWidget 依赖 onBlur 走 handleStopEditingText）。
@@ -2270,8 +2267,8 @@ function RichTextEditorInner({
       getActiveInput()?.blur();
       Keyboard.dismiss();
       setColorDrawerVisible(true);
-    },
-    onEditLink: () => {
+    } : undefined,
+    onEditLink: LinkDrawer ? () => {
       cancelMove();
       // arm keepEditingTextOnDrawerBlurRef，防下面 blur 触发 onBlur 把 registry.focusedId 误清
       // （会同时让抽屉内 activeBlock lookup 失败、TextWidget.isEditingText=false）。
@@ -2359,7 +2356,7 @@ function RichTextEditorInner({
         setLinkDraft({ text: '', url: '' });
       }
       setLinkDrawerVisible(true);
-    },
+    } : undefined,
     onEditTypography: () => {
       cancelMove();
       // arm keepEditingTextOnDrawerBlurRef，防下面 blur 触发 onBlur 把 registry.focusedId 误清
@@ -2371,7 +2368,7 @@ function RichTextEditorInner({
       setTypographyDrawerVisible(true);
     },
     onIndent: () => handleIndent(1),
-    onInsertBlock: handleInsertTextBlockDirect,
+    onInsertBlock: InsertBlockDrawer ? handleInsertTextBlockDirect : undefined,
     onInsertAsync: handleInsertAsync,
     onOutdent: () => handleIndent(-1),
   };
@@ -3004,62 +3001,73 @@ function RichTextEditorInner({
               </View>
 
               {/* 始终挂载 accessory toolbar，确保首次 focus 时已建立键盘订阅。 */}
-              {TextControls ? (
-                <TextControls
-                  ref={textControlsRef}
-                  session={textControlsSession}
-                  toolbar={{
-                    ...toolbarProps,
-                    fallbackFocusedData: selectedTextBlock?.data ?? null,
-                    mode: 'accessory',
-                    visible:
-                      !linkDrawerVisible &&
-                      (isToolbarActive ||
-                        isToolbarVisibleForNonTextCursor ||
-                        blockRegistry.nativeSyncing ||
-                        isToolbarVisibleForSelectedText),
-                  }}
-                  uniformBlockStyle={uniformBlockStyle}
-                  enrichedStyleState={selectedEnrichedStyleState}
-                  visible={typographyDrawerVisible}
-                  onClose={handleCloseTypographyDrawer}
-                  onEditColor={handleOpenColorDrawerFromTypography}
-                  onIndent={handleIndent}
-                  onSelectAlign={handleSelectAlign}
-                />
+              {TextCommands ? (
+                <TextCommands ref={textCommandsRef} session={textCommandsSession}>
+                  {commands =>
+                    TextControls ? (
+                      <TextControls
+                        commands={commands}
+                        toolbar={{
+                          ...toolbarProps,
+                          fallbackFocusedData: selectedTextBlock?.data ?? null,
+                          mode: 'accessory',
+                          visible:
+                            !linkDrawerVisible &&
+                            (isToolbarActive ||
+                              isToolbarVisibleForNonTextCursor ||
+                              blockRegistry.nativeSyncing ||
+                              isToolbarVisibleForSelectedText),
+                        }}
+                        uniformBlockStyle={uniformBlockStyle}
+                        enrichedStyleState={selectedEnrichedStyleState}
+                        visible={typographyDrawerVisible}
+                        onClose={handleCloseTypographyDrawer}
+                        onEditColor={handleOpenColorDrawerFromTypography}
+                        onIndent={handleIndent}
+                        onSelectAlign={handleSelectAlign}
+                      />
+                    ) : null
+                  }
+                </TextCommands>
               ) : null}
             </View>
 
-            <EditorInsertBlockDrawer
-              getRootBlockInstances={document.getOrder}
-              onSelect={handleInsertBlockType}
-              onClose={() => setBlockInsertDrawerVisible(false)}
-              onClosed={handleBlockInsertDrawerClosed}
-              visible={blockInsertDrawerVisible}
-            />
+            {InsertBlockDrawer ? (
+              <InsertBlockDrawer
+                getRootBlockInstances={document.getOrder}
+                onSelect={handleInsertBlockType}
+                onClose={() => setBlockInsertDrawerVisible(false)}
+                onClosed={handleBlockInsertDrawerClosed}
+                visible={blockInsertDrawerVisible}
+              />
+            ) : null}
 
-            <LinkDrawer
-              draft={linkDraft}
-              onClose={handleCloseLinkDrawer}
-              onRemove={linkDrawerIsEditing ? handleRemoveLink : undefined}
-              onSubmit={handleSubmitLinkCommand}
-              isEditing={linkDrawerIsEditing}
-              getRootBlockInstances={document.getOrder}
-              visible={linkDrawerVisible}
-            />
+            {LinkDrawer ? (
+              <LinkDrawer
+                draft={linkDraft}
+                onClose={handleCloseLinkDrawer}
+                onRemove={linkDrawerIsEditing ? handleRemoveLink : undefined}
+                onSubmit={handleSubmitLinkCommand}
+                isEditing={linkDrawerIsEditing}
+                getRootBlockInstances={document.getOrder}
+                visible={linkDrawerVisible}
+              />
+            ) : null}
 
-            <EditorColorDrawer
-              color={colorDraft}
-              existingColor={colorExistingAtOpen}
-              onChangeColor={setColorDraft}
-              onClose={handleCloseColorDrawer}
-              onRemove={
-                colorExistingAtOpen === null ? undefined : handleRemoveColor
-              }
-              onSubmit={handleSubmitColor}
-              recentColors={recentColors}
-              visible={colorDrawerVisible}
-            />
+            {ColorDrawer ? (
+              <ColorDrawer
+                color={colorDraft}
+                existingColor={colorExistingAtOpen}
+                onChangeColor={setColorDraft}
+                onClose={handleCloseColorDrawer}
+                onRemove={
+                  colorExistingAtOpen === null ? undefined : handleRemoveColor
+                }
+                onSubmit={handleSubmitColor}
+                recentColors={recentColors}
+                visible={colorDrawerVisible}
+              />
+            ) : null}
           </View>
         </EditorBlockStyleActionsProvider>
       </RteSelectionProvider>

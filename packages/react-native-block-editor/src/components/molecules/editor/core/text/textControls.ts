@@ -16,16 +16,38 @@ import type {
   EditorTextStyle,
 } from '../../edit/types';
 
-export interface TextControlsSession {
-  drawerSelectionRef: React.RefObject<EditorTextSelectionRange | null>;
-  selectedTextSelection: EditorTextSelectionRange | null;
-  enrichedStyleStates: Record<string, EditorTextFormatState>;
-  postFocusTypingColorRef: React.MutableRefObject<string | undefined>;
-  keepEditingTextOnDrawerBlurRef: React.MutableRefObject<boolean>;
-  setLinkDrawerVisible: (value: boolean) => void;
-  requestSelectedTextFocus: (options?: {
-    preserveInputTextStyle?: boolean;
-  }) => void;
+export type EditorTypographyPresetId = 'title' | 'heading' | 'subheading' | 'body';
+
+export interface TextFormatCommands {
+  handleSelectTypographyPreset: (preset: EditorTypographyPresetId) => void;
+  handleSelectTypographyFontFamily: (fontFamily: string) => void;
+  handleSelectTypographyFontSize: (fontSize: number) => void;
+  handleTypographyToggleBold: () => void;
+  handleTypographyToggleItalic: () => void;
+  handleTypographyToggleStrikethrough: () => void;
+  handleTypographyToggleUnderline: () => void;
+  handleToggleTypographyBulletList: () => void;
+  handleToggleTypographyNumberList: () => void;
+  handleToggleTypographyQuote: () => void;
+  applyColor: (color: string | undefined) => void;
+  applyWholeBlockColor: (color: string | undefined) => void;
+  /** color 抽屉 submit/remove：range → 区间涂色；collapsed → typing color */
+  applyColorSelectionAware: (color: string | undefined) => void;
+  /** link 抽屉 submit */
+  handleSubmitLink: (nextDraft: EditorTextLinkDraft) => void;
+}
+export interface TextCommandBridgeProps {
+  ref?: React.Ref<TextFormatCommands>;
+  session: {
+    drawerSelectionRef: React.RefObject<EditorTextSelectionRange | null>;
+    selectedTextSelection: EditorTextSelectionRange | null;
+    enrichedStyleStates: Record<string, EditorTextFormatState>;
+    postFocusTypingColorRef: React.MutableRefObject<string | undefined>;
+    keepEditingTextOnDrawerBlurRef: React.MutableRefObject<boolean>;
+    setLinkDrawerVisible: (value: boolean) => void;
+    requestSelectedTextFocus: (options?: { preserveInputTextStyle?: boolean }) => void;
+  };
+  children: (commands: TextFormatCommands) => React.ReactNode;
 }
 
 export interface EditorTextToolbarProps {
@@ -63,22 +85,10 @@ export interface EditorTextToolbarProps {
   onMoveBlock?: (delta: -1 | 1) => void;
   canMoveBlockUp?: boolean;
   canMoveBlockDown?: boolean;
-  /** 编辑器级操作：缩进（需要 updateBlocks，text block 专属） */
-  /** 更新段落对齐和当前输入的默认样式。 */
-}
+  }
 
-export interface TextControlsHandle {
-  toggleBold(): void;
-  toggleItalic(): void;
-  toggleUnderline(): void;
-  toggleStrikethrough(): void;
-  applyWholeBlockColor(color: string | undefined): void;
-  applyColorSelectionAware(color: string | undefined): void;
-  submitLink(draft: EditorTextLinkDraft): void;
-}
 export interface TextControlsProps {
-  ref?: React.Ref<TextControlsHandle>;
-  session: TextControlsSession;
+  commands: TextFormatCommands;
   toolbar: EditorTextToolbarProps;
   uniformBlockStyle: EditorTextStyle;
   enrichedStyleState: EditorTextFormatState | null;

@@ -14,19 +14,11 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@react-navigation/stack": "7.12.0",
-    "@tanstack/react-form": "1.29.0",
     "ahooks": "3.9.7",
     "es-toolkit": "1.45.1",
-    "jotai-scope": "0.12.1",
-    "react-native-render-html": "6.3.4",
-    "react-semantic-layout": "0.3.0",
-    "reanimated-color-picker": "5.1.2",
-    "zod": "4.6.7"
+    "react-native-render-html": "6.3.4"
   },
   "peerDependencies": {
-    "@react-native-clipboard/clipboard": "1.16.3",
-    "@react-navigation/native": "^7.5.0",
     "i18next": "26.4.3",
     "jotai": "2.20.2",
     "react": "19.3.0",
@@ -36,8 +28,6 @@
     "react-native-gesture-handler": "3.3.0",
     "react-native-image-picker": "8.2.1",
     "react-native-inline-text": "0.1.0",
-    "react-native-keyboard-controller": "1.22.6",
-    "react-native-linear-gradient": "2.8.3",
     "react-native-paper": "5.15.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "5.8.0",
@@ -46,6 +36,7 @@
     "react-native-worklets": "0.13.0"
   },
   "exports": {
+    "./controls": "./src/controls.ts",
     "./text": "./src/text.ts",
     ".": "./src/index.ts",
     "./package.json": "./package.json",
@@ -79,7 +70,6 @@
     "./editor/core/selection-menu/types": "./src/components/molecules/editor/core/selection-menu/types.ts",
     "./editor/core/text/clearFormattingSource": "./src/components/molecules/editor/core/text/clearFormattingSource.ts",
     "./editor/core/text/constants": "./src/components/molecules/editor/core/text/constants.ts",
-    "./editor/core/text/drawers/EditorLinkDrawer": "./src/components/molecules/editor/core/text/drawers/EditorLinkDrawer.tsx",
     "./editor/core/text/EnrichedInput": "./src/components/molecules/editor/core/text/EnrichedInput.tsx",
     "./editor/core/text/inlineRunSerialization": "./src/components/molecules/editor/core/text/inlineRunSerialization.ts",
     "./editor/core/text/inlineTextCodec": "./src/components/molecules/editor/core/text/inlineTextCodec.ts",
@@ -91,8 +81,6 @@
     "./editor/core/text/types": "./src/components/molecules/editor/core/text/types.ts",
     "./editor/core/text/useTextAnchors": "./src/components/molecules/editor/core/text/useTextAnchors.ts",
     "./editor/edit/constants": "./src/components/molecules/editor/edit/constants.ts",
-    "./editor/edit/insert-block/constants": "./src/components/molecules/editor/edit/insert-block/constants.ts",
-    "./editor/edit/insert-block/EditorInsertBlockDrawer": "./src/components/molecules/editor/edit/insert-block/EditorInsertBlockDrawer.tsx",
     "./editor/edit/types": "./src/components/molecules/editor/edit/types.ts",
     "./editor/edit/utils": "./src/components/molecules/editor/edit/utils/index.ts",
     "./editor/hooks/useScrollPopoverIntoView": "./src/components/molecules/editor/hooks/useScrollPopoverIntoView.ts",
@@ -102,7 +90,6 @@
     "./editor/serialization/parseRichTextContent": "./src/components/molecules/editor/serialization/parseRichTextContent.ts",
     "./editor/serialization/serialize": "./src/components/molecules/editor/serialization/serialize.ts",
     "./editor/styles": "./src/components/molecules/editor/styles.ts",
-    "./editor/TextColorIcon": "./src/components/molecules/editor/TextColorIcon.tsx",
     "./editor/types": "./src/components/molecules/editor/types.ts",
     "./editor/utils/colors": "./src/components/molecules/editor/utils/colors.ts",
     "./editor/utils/common": "./src/components/molecules/editor/utils/common.ts",

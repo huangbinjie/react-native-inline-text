@@ -28,25 +28,25 @@ const render = (ui: React.ReactElement) => renderWithPortal(
 
 jest.unmock('@rte-test/core/text/InlineTextInput');
 jest.mock(
-  'react-native-block-editor/editor/edit/insert-block/EditorInsertBlockDrawer',
+  '@test-harness/ui/EditorInsertBlockDrawer',
   () => ({
     EditorInsertBlockDrawer: () => null,
   }),
 );
-jest.mock('@package-test/components/molecules/editor-widgets/text/EditorTextToolbar', () => ({
+jest.mock('@test-harness/ui/EditorTextToolbar', () => ({
   EditorTextToolbar: () => null,
 }));
-jest.mock('@rte-test/core/text/drawers/EditorColorDrawer', () => ({
+jest.mock('@test-harness/ui/EditorColorDrawer', () => ({
   EditorColorDrawer: () => null,
 }));
 jest.mock(
-  'react-native-block-editor/editor/core/text/drawers/EditorLinkDrawer',
+  '@test-harness/ui/EditorLinkDrawer',
   () => ({
     EditorLinkDrawer: () => null,
   }),
 );
 const mockTypographyDrawer = jest.fn();
-jest.mock('@package-test/components/molecules/editor-widgets/text/EditorTypographyDrawer', () => ({
+jest.mock('@test-harness/ui/EditorTypographyDrawer', () => ({
   EditorTypographyDrawer: (props: object) => {
     mockTypographyDrawer(props);
     return null;

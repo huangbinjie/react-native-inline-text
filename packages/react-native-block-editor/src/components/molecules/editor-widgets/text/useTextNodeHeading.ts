@@ -5,7 +5,7 @@
  */
 import { useCallback } from 'react';
 
-import type { EditorTypographyPresetId } from "./EditorTypographyDrawer";
+import type { EditorTypographyPresetId } from "../../editor/core/text/textControls";
 import {
   applyHeadingStyleToRuns,
   applyHeadingToSourceNode,

@@ -25,10 +25,6 @@ import { RichTextContainer } from '@rte-test/core/RichTextContainer';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 import { textNodeDefinitions } from '@package-test/components/molecules/editor-widgets/text/textDefinitions';
-
-jest.mock('@package-test/hooks/useNotification', () => ({
-  useNotification: () => ({ error: jest.fn() }),
-}));
 jest.mock('@rte-test/core/text/TextWidget', () => ({ TextWidget: () => null }));
 
 function setupPublication(mode: 'projected' | 'canonical') {

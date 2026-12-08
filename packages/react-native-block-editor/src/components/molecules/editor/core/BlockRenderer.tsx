@@ -27,7 +27,7 @@ import {
   useRegionHasSelectedText,
 } from './context/EditorBlockRegistryContext';
 import { useEditorActions } from './context/EditorCommandsContext';
-import { useRteDefinitions } from './context/RteDefinitionsContext';
+import { useRteEditorUi } from './context/RteEditorUiContext';
 import { useOptionalRteHost } from './context/RteHostContext';
 import {
   RteWidgetProvider,
@@ -193,9 +193,7 @@ export function BlockRenderer({
     commands.setFocusedBlockId(line.id);
   };
   const menuContentWidth = useOptionalRteHost()?.contentWidth;
-  const linkDrawer = useRteDefinitions().find(
-    definition => definition.key === 'text',
-  )?.textBlocks?.LinkDrawer;
+  const { LinkDrawer: linkDrawer } = useRteEditorUi();
   const menuContext: WidgetMenuContext = {
     blockId: block.id,
     contentWidth: menuContentWidth,
