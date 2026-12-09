@@ -36,6 +36,14 @@ type InlinePath = string[];
 type LinkIdentity = [key: string | null, url: string, explicitColor: boolean];
 type TokenIdentity = [token: string, occurrence: number];
 
+function hasLinkColorOverride(run: EditorTextRun): boolean {
+  // A decoded run may carry the block's default text color.
+  return (
+    run.style.color !== undefined &&
+    (run.colorExplicit === true || !isDefaultTextColor(run.style.color))
+  );
+}
+
 export function projectInputStyle(
   run: EditorTextRun,
   linkStyle: EditorTextElementStyles['a'] = EDITOR_LINK_STYLE,
@@ -55,7 +63,7 @@ export function projectInputStyle(
     backgroundColor,
   } = run.style;
   const color = toNativeColor(
-    run.style.color ?? (run.link ? linkStyle?.color : undefined),
+    run.link && !hasLinkColorOverride(run) ? linkStyle?.color : run.style.color,
   );
   const background = toNativeColor(backgroundColor);
   return {
@@ -102,7 +110,7 @@ export function projectInputContent(
       const identity: LinkIdentity = [
         run.link.key ?? null,
         run.link.url,
-        run.style.color !== undefined,
+        hasLinkColorOverride(run),
       ];
       annotations.push({ id: JSON.stringify(identity), kind: 'link', range });
     }
@@ -270,7 +278,10 @@ export function toDocumentChange(
         style: {
           ...run.style,
           align: defaults.align,
-          color: run.style.color ?? defaults.color,
+          color:
+            run.link && !hasLinkColorOverride(run)
+              ? undefined
+              : (run.style.color ?? defaults.color),
           fontFamily:
             run.style.fontFamily === 'system'
               ? defaults.fontFamily
@@ -280,7 +291,9 @@ export function toDocumentChange(
           size: defaults.size,
         },
         colorExplicit:
-          run.style.color !== undefined && isDefaultTextColor(run.style.color),
+          run.style.color !== undefined &&
+          isDefaultTextColor(run.style.color) &&
+          (!run.link || run.colorExplicit === true),
       })),
     ),
   };

@@ -756,6 +756,84 @@ it('edits both text segments around a block Link and restores the original parag
   ).toBe('Edited before');
 });
 
+it('uses the default link color in a heading and keeps an explicit black link', async () => {
+  const ref = createRef<RichTextEditorHandle>();
+  const heading: RichTextNode = {
+    type: 'heading',
+    tag: 'h1',
+    style: 'text-align: left;',
+    children: [
+      {
+        type: 'link',
+        url: 'https://example.com/default',
+        children: [
+          {
+            ...text('Fff'),
+            format: 9,
+            style: 'font-size: 30px; line-height: 42px; font-weight: 700;',
+          },
+        ],
+      },
+      {
+        type: 'link',
+        url: 'https://example.com/custom',
+        children: [{ ...text('Black'), style: 'color: #000000;' }],
+      },
+    ],
+  };
+  const result = render(
+    <RteDefinitionsProvider definitions={editorWidgetDefinitions}>
+      <RichTextEditor
+        ref={ref}
+        initialBodyJson={body([heading])}
+        autoFocusEmpty={false}
+      />
+    </RteDefinitionsProvider>,
+    { wrapper: withPortalHost },
+  );
+  const input = result.getByTestId(/^enriched-input-/);
+  expect(input.props.initialContent.styles).toEqual([
+    {
+      range: { start: 0, end: 3 },
+      style: expect.objectContaining({
+        color: '#2081ff',
+        underline: true,
+        fontSize: 30,
+      }),
+    },
+    {
+      range: { start: 3, end: 8 },
+      style: expect.objectContaining({ color: '#000000' }),
+    },
+  ]);
+  const { styles, annotations } = input.props.initialContent;
+  await act(async () => {
+    fireEvent(input, 'change', {
+      edit: {
+        kind: 'replace',
+        range: { start: 0, end: 3 },
+        inserted: {
+          text: 'Ffff',
+          styles: [{ range: { start: 0, end: 4 }, style: styles[0].style }],
+          annotations: annotations
+            .filter(({ range }: { range: { end: number } }) => range.end === 3)
+            .map((annotation: object) => ({
+              ...annotation,
+              range: { start: 0, end: 4 },
+            })),
+        },
+      },
+      selection: { start: 4, end: 4 },
+    });
+  });
+  const [savedHeading] = JSON.parse(await ref.current!.prepareSave()).root
+    .children;
+  const [defaultLink, blackLink] = savedHeading.children;
+  expect(defaultLink.children[0].text).toBe('Ffff');
+  expect(defaultLink.children[0].style).not.toMatch(/(?:^|;)\s*color:/);
+  expect(blackLink.children[0].style).toContain('color: #000000');
+});
+
 it('keeps two same-label links in one input and dispatches the exact clicked raw node', async () => {
   const a: RichTextNode = {
     type: 'link',
