@@ -7,6 +7,8 @@
 - Widget 模型统一通过 `getData` / `updateData` 读写。运行时只负责输入区域、挂载和保存生命周期。子文档共享根历史与 Registry。
 - 应处理已存在的文档别名，脏块重建时通过 codec 保留由对应节点承诺兼容的字段。
 - 单元与集成测试放在独立示例。涉及 UIKit、原生同步、选区和显示几何的变更另做 iOS 验证。
+- Android 的 `RtePortal` 直接复用 Paper 宿主和已有手势根。仅 iOS 使用 `FullWindowOverlay`，该组件在 Android 上会退化为高度为零的普通视图，导致键盘工具栏移出屏幕。
+- `TextBlockFrame` 保留列表标记列以稳定输入框层级，仅为实际列表项渲染标记文字。Android 上零宽的空 `Text` 仍会参与高度测量，可能撑高标题行。
 
 ## 源码导航
 

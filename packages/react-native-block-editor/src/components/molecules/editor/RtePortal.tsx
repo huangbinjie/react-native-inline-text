@@ -5,7 +5,7 @@
  */
 import { useMemoizedFn } from 'ahooks';
 import React, { createContext, useContext, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Portal as PaperPortal } from 'react-native-paper';
 import { FullWindowOverlay } from 'react-native-screens';
@@ -77,6 +77,10 @@ export function RtePortal({
 }: React.ComponentProps<typeof PaperPortal>) {
   const active = useContext(PortalActiveContext);
   if (!active) return null;
+  // Android already has a gesture root and a full-size, touch-through Paper host.
+  if (Platform.OS === 'android') {
+    return <PaperPortal {...restProps}>{children}</PaperPortal>;
+  }
   return (
     <PaperPortal {...restProps}>
       <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
