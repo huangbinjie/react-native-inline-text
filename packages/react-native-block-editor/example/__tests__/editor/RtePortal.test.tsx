@@ -4,7 +4,7 @@
  * @description Standalone editor regression coverage.
  */
 import React, { createContext, useContext, useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { RtePortalHost } from 'react-native-block-editor';
 import {
   RtePortal,
@@ -36,6 +36,28 @@ jest.mock('react-native-screens', () => {
 });
 
 const CallerScope = createContext('global');
+
+afterEach(() => jest.restoreAllMocks());
+
+it('renders Android controls in the active Paper host without an iOS window overlay', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  const onPress = jest.fn();
+  const scene = (active: boolean) => (
+    <RtePortalHost active={active}>
+      <RtePortal>
+        <Pressable onPress={onPress}>
+          <Text>Format</Text>
+        </Pressable>
+      </RtePortal>
+    </RtePortalHost>
+  );
+  const view = render(scene(true));
+  fireEvent.press(await view.findByText('Format'));
+  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(view.queryByTestId('window-overlay')).toBeNull();
+  view.rerender(scene(false));
+  expect(view.queryByText('Format')).toBeNull();
+});
 
 function Probe({ testID }: { testID: string }) {
   return <Text testID={testID}>{useContext(CallerScope)}</Text>;

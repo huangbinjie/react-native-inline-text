@@ -167,7 +167,7 @@ function ListMarkerIfActive({
             : null,
         ]}
       >
-        {paragraphMinHeight === undefined && (
+        {isList && paragraphMinHeight === undefined && (
           <Text numberOfLines={1} style={markerStyle}>
             {markerText}
           </Text>
