@@ -42,6 +42,7 @@ final class InlineTextInput extends EditText {
   private final Events events;
   private final int originalTextColor;
   private final int originalHighlightColor;
+  private int selectionColor;
   private final ColorStateList originalHintColor;
   private final InlineTextLinkGesture linkGesture;
   private final Runnable synchronize = this::sync;
@@ -68,6 +69,10 @@ final class InlineTextInput extends EditText {
     originalTextColor = getCurrentTextColor();
     originalHintColor = getHintTextColors();
     originalHighlightColor = getHighlightColor();
+    selectionColor = originalHighlightColor;
+    // Paint the selection with the same line bounds as inline backgrounds.
+    // EditText still owns the cursor, handles and selection gestures.
+    setHighlightColor(0);
     setBackground(null);
     setPadding(0, 0, 0, 0);
     setIncludeFontPadding(false);
@@ -120,12 +125,13 @@ final class InlineTextInput extends EditText {
 
   @Override
   protected void onDraw(Canvas canvas) {
-    if (format != null) format.drawInputBackgrounds(getText(), canvas);
+    if (format != null) format.drawInputBackgrounds(getText(), canvas, selectionColor);
     super.onDraw(canvas);
   }
 
   void setSelectionTint(Integer color) {
-    setHighlightColor(color == null ? originalHighlightColor : color);
+    selectionColor = color == null ? originalHighlightColor : color;
+    invalidate();
     if (Build.VERSION.SDK_INT >= 29) {
       tint(getTextCursorDrawable(), color);
       tint(getTextSelectHandle(), color);
