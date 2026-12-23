@@ -1,7 +1,7 @@
 /**
  * @author 黄斌杰
  * @date 2026-12-03
- * @description Bind Pear's editable text surface to the native inline-text editor.
+ * @description Bind the editor's editable text surface to the native inline-text editor.
  */
 import {
   type Ref,

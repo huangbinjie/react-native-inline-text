@@ -8,7 +8,6 @@
   "overrides": {
     "utils/system/logger.ts": "logger.ts",
     "utils/core/storage/storage.ts": "storage.ts",
-    "utils/bridges/blurView.tsx": "blurView.tsx",
     "i18n/index.ts": "i18n.ts",
     "constants/platform.ts": "platform.ts",
     "themes/designTheme.ts": "designTheme.ts"
@@ -243,7 +242,6 @@
     "text.ts",
     "themes/appTheme.ts",
     "themes/designTheme.ts",
-    "utils/bridges/blurView.tsx",
     "utils/core/eventEmitter.ts",
     "utils/core/storage/memoryStorage.ts",
     "utils/core/storage/storage.ts",

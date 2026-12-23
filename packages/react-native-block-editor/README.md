@@ -72,3 +72,7 @@ The standalone host keeps recent colors in memory and logs locally. See the [fil
 ## License
 
 React Native Block Editor is available under the [MIT License](./LICENSE). The bundled SVGs retain their [Lucide notice](./src/assets/licenses/LICENSE.txt) and [Feather notice](./src/assets/licenses/FEATHER-LICENSE.txt).
+
+### Block drag previews
+
+Install both packages from the same revision and rebuild the native app (including CocoaPods on iOS). The autolinked inline text package registers `RTEDragSnapshotView` on iOS and Android. No application view manager or blur library is required.
