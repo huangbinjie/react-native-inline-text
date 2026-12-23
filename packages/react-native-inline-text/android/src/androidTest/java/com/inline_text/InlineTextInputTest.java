@@ -26,6 +26,27 @@ import org.junit.Test;
 
 public final class InlineTextInputTest {
   @Test
+  public void inlineBackgroundAtSoftWrapLeavesBothMarginsClear() {
+    onUi(() -> {
+      InlineTextInput view = new Fixture("{\"text\":\"word word\",\"styles\":["
+          + "{\"range\":{\"start\":0,\"end\":5},\"style\":{\"backgroundColor\":\"#ff0000\"}}]}",
+          "{\"textAlign\":\"center\"}").input;
+      int width = (int) Math.ceil(view.getPaint().measureText("word") * 1.6);
+      view.setLayoutParams(new ViewGroup.LayoutParams(width, 400));
+      view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, width, 400);
+      var layout = view.getLayout();
+      assertEquals(5, layout.getLineStart(1));
+      Bitmap bitmap = Bitmap.createBitmap(width, 400, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      assertEquals(Color.RED, bitmap.getPixel(width / 2, 1));
+      assertEquals(Color.TRANSPARENT, bitmap.getPixel(width - 2, 1));
+      assertEquals(Color.TRANSPARENT, bitmap.getPixel(1, layout.getLineTop(1) + 1));
+    });
+  }
+
+  @Test
   public void opaqueInlineBackgroundIsPaintedBeforeTheNativeCaret() {
     onUi(() -> {
       InlineTextInput view = new Fixture("{\"text\":\"a   b\",\"styles\":["
@@ -47,6 +68,17 @@ public final class InlineTextInputTest {
         span.updateDrawState(paint);
       }
       assertEquals(Color.TRANSPARENT, paint.bgColor);
+
+      view.setHighlightColor(Color.BLUE);
+      view.select(1, 3);
+      view.draw(new Canvas(bitmap));
+      int inside = Math.round(view.getLayout().getPrimaryHorizontal(2));
+      int outside = Math.round((view.getLayout().getPrimaryHorizontal(4) + x) / 2);
+      assertEquals(Color.BLUE, bitmap.getPixel(inside, y));
+      assertEquals(Color.RED, bitmap.getPixel(outside, y));
+      view.selectAll();
+      view.draw(new Canvas(bitmap));
+      assertEquals(Color.BLUE, bitmap.getPixel(outside, y));
     });
   }
 
@@ -334,14 +366,16 @@ public final class InlineTextInputTest {
     final List<JSONObject> events = new ArrayList<>();
     final InlineTextInput input;
 
-    Fixture(String document) {
+    Fixture(String document) { this(document, null); }
+
+    Fixture(String document, String defaults) {
       Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
       input = new InlineTextInput(context, new InlineTextInput.Events() {
         @Override public void document(JSONObject event) { events.add(event); }
         @Override public void selection(JSONObject event) {}
         @Override public void contentSizeChanged() {}
       });
-      input.updateProps(document, null);
+      input.updateProps(document, defaults);
     }
 
     InputConnection connection() {

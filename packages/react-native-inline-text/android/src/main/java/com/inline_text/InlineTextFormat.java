@@ -422,12 +422,15 @@ final class InlineTextFormat {
       backgroundPaint.setColor(span.background);
       int start = text.getSpanStart(span);
       int end = text.getSpanEnd(span);
-      // A selection across hard breaks also fills the empty margins.
       for (int line = layout.getLineForOffset(start); start < end; line++) {
         int limit = Math.min(end, layout.getLineEnd(line));
-        int last = text.charAt(limit - 1) == '\n' ? limit - 1 : limit;
-        layout.getSelectionPath(start, last, backgroundPath);
+        layout.getSelectionPath(start, limit, backgroundPath);
+        // A line-end offset belongs to the next line, so the selection includes both margins.
+        canvas.save();
+        canvas.clipRect(layout.getLineLeft(line), layout.getLineTop(line),
+            layout.getLineRight(line), layout.getLineBottom(line));
         canvas.drawPath(backgroundPath, backgroundPaint);
+        canvas.restore();
         start = limit;
       }
     }
