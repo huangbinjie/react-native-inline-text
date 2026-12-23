@@ -1,14 +1,12 @@
 /**
- * Liquid Glass selection toolbar and host-rendered nested menus.
+ * Selection toolbar and host-rendered nested menus.
  * @author Bin Huang
  * @date 2026-10-08
  */
 import React, { useRef, useState } from 'react';
 import {
-  Platform,
   ScrollView,
   StyleSheet,
-  UIManager,
   View,
 } from 'react-native';
 import type { LayoutChangeEvent } from 'react-native';
@@ -18,13 +16,9 @@ import CheckSvg from "../../../../../assets/svgs/icons/system/check_line.svg";
 import { AppPressable } from "../../../../atoms/ui/AppPressable";
 import { Typography } from "../../../../atoms/ui/Typography";
 import { colors, sizes } from "../../../../../themes/appTheme";
-import { NativeBlurView } from "../../../../../utils/bridges/blurView";
 
 import { MENU_ROW_HEIGHT, MENU_WIDTH } from './contextMenuLayout';
 import type { WidgetMenuItem } from './types';
-
-const GLASS_AVAILABLE =
-  Platform.OS === 'ios' && Boolean(UIManager.getViewManagerConfig('BlurView'));
 
 interface WidgetSelectionMenuProps {
   items: readonly WidgetMenuItem[];
@@ -36,15 +30,10 @@ interface WidgetSelectionMenuProps {
   onLayout?(event: LayoutChangeEvent): void;
 }
 
-function GlassPanel({ children }: React.PropsWithChildren) {
+function MenuPanel({ children }: React.PropsWithChildren) {
   return (
     <View style={styles.shadow}>
       <View style={styles.panel}>
-        <NativeBlurView
-          variant="glass"
-          blurStyle="light"
-          style={StyleSheet.absoluteFill}
-        />
         <View
           pointerEvents="none"
           style={[StyleSheet.absoluteFill, styles.surfaceTint]}
@@ -182,7 +171,7 @@ export function WidgetSelectionMenu({
         pointerEvents={parent ? 'none' : 'auto'}
         style={parent ? styles.muted : undefined}
       >
-        <GlassPanel>
+        <MenuPanel>
           <ScrollView
             style={{ maxHeight }}
             contentContainerStyle={styles.toolbar}
@@ -197,7 +186,7 @@ export function WidgetSelectionMenu({
               </React.Fragment>
             ))}
           </ScrollView>
-        </GlassPanel>
+        </MenuPanel>
       </View>
       {parent ? (
         <View
@@ -208,7 +197,7 @@ export function WidgetSelectionMenu({
             right: 0,
           }}
         >
-          <GlassPanel>
+          <MenuPanel>
             <ScrollView
               style={{
                 maxHeight:
@@ -225,7 +214,7 @@ export function WidgetSelectionMenu({
               <View style={styles.separator} />
               {activeItems.map(item => renderItem(item, false))}
             </ScrollView>
-          </GlassPanel>
+          </MenuPanel>
         </View>
       ) : null}
     </View>
@@ -245,7 +234,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.white.a75,
-    backgroundColor: GLASS_AVAILABLE ? colors.white.a60 : colors.white.a90,
+    backgroundColor: colors.white.a90,
   },
   surfaceTint: { backgroundColor: colors.white.a75 },
   toolbar: { flexDirection: 'column', padding: sizes.xs },

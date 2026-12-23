@@ -1,11 +1,10 @@
 /**
- * Native iOS snapshot bridge for an already rendered RTE block.
+ * Native snapshot bridge for an already rendered RTE block.
  * @author OpenAI Codex <codex@openai.com>
  * @date 2026-11-04
  */
 import React from 'react';
 import {
-  Platform,
   StyleSheet,
   UIManager,
   View,
@@ -18,7 +17,6 @@ interface NativeRteDragSnapshotViewProps extends ViewProps {
 }
 
 const isAvailable =
-  Platform.OS === 'ios' &&
   Boolean(UIManager.getViewManagerConfig('RTEDragSnapshotView'));
 
 const NativeRteDragSnapshotView = isAvailable

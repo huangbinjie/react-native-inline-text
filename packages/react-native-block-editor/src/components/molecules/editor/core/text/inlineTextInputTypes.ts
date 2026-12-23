@@ -1,7 +1,7 @@
 /**
  * @author 黄斌杰
  * @date 2026-12-03
- * @description Pear's editable text surface contract.
+ * @description the editor's editable text surface contract.
  */
 import type { ColorValue } from 'react-native';
 import type {

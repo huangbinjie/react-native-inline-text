@@ -9,6 +9,6 @@ import java.util.List;
 public final class InlineTextPackage implements ReactPackage {
   @Override
   public List<ViewManager> createViewManagers(ReactApplicationContext context) {
-    return Arrays.asList(new InlineTextInputManager(), new InlineTextManager());
+    return Arrays.asList(new InlineTextInputManager(), new InlineTextManager(), new DragSnapshotManager());
   }
 }
