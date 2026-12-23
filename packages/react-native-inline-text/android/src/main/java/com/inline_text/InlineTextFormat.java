@@ -1,7 +1,9 @@
 package com.inline_text;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.text.Spannable;
@@ -273,6 +275,8 @@ final class InlineTextFormat {
   }
 
   private final TextView view;
+  private Path backgroundPath;
+  private Paint backgroundPaint;
   private final Map<String, Object> defaults;
   private final int defaultColor;
   private final int lineHeight;
@@ -329,7 +333,7 @@ final class InlineTextFormat {
         || Boolean.TRUE.equals(defaults.get("superscript"))
         || Boolean.TRUE.equals(defaults.get("subscript")) || defaults.containsKey("backgroundColor");
     if (!range.empty() && (!style.isEmpty() || decorateDefaults)) {
-      text.setSpan(new StyleSpan(style, patch(defaults, style), view.getContext(), defaultColor),
+      text.setSpan(new StyleSpan(style, patch(defaults, style), view, defaultColor),
           range.start, range.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     }
   }
@@ -404,6 +408,31 @@ final class InlineTextFormat {
         .getTypeface(family, slant, requestedWeight, context.getAssets());
   }
 
+  // EditText draws the cursor before glyphs, so a TextPaint background would cover it.
+  // Use the layout's selection geometry for aligned and bidirectional text.
+  void drawInputBackgrounds(Spanned text, Canvas canvas) {
+    var layout = view.getLayout();
+    if (layout == null) return;
+    for (StyleSpan span : text.getSpans(0, text.length(), StyleSpan.class)) {
+      if (span.background == 0) continue;
+      if (backgroundPath == null) {
+        backgroundPath = new Path();
+        backgroundPaint = new Paint();
+      }
+      backgroundPaint.setColor(span.background);
+      int start = text.getSpanStart(span);
+      int end = text.getSpanEnd(span);
+      // A selection across hard breaks also fills the empty margins.
+      for (int line = layout.getLineForOffset(start); start < end; line++) {
+        int limit = Math.min(end, layout.getLineEnd(line));
+        int last = text.charAt(limit - 1) == '\n' ? limit - 1 : limit;
+        layout.getSelectionPath(start, last, backgroundPath);
+        canvas.drawPath(backgroundPath, backgroundPaint);
+        start = limit;
+      }
+    }
+  }
+
   private static final class StyleSpan extends MetricAffectingSpan {
     final Map<String, Object> style;
     final Typeface font;
@@ -411,11 +440,13 @@ final class InlineTextFormat {
     final float letterSpacing;
     final int color;
     final int background;
+    final boolean input;
     final boolean underline;
     final boolean strike;
     final int script;
 
-    StyleSpan(Map<String, Object> style, Map<String, Object> effective, Context context, int defaultColor) {
+    StyleSpan(Map<String, Object> style, Map<String, Object> effective, TextView view, int defaultColor) {
+      Context context = view.getContext();
       this.style = style;
       font = typeface(effective, context);
       double size = (double) effective.get("fontSize");
@@ -423,6 +454,7 @@ final class InlineTextFormat {
       letterSpacing = (float) ((double) effective.getOrDefault("letterSpacing", 0d) / size);
       color = effective.containsKey("color") ? rgba((String) effective.get("color")) : defaultColor;
       background = effective.containsKey("backgroundColor") ? rgba((String) effective.get("backgroundColor")) : 0;
+      input = view instanceof InlineTextInput;
       underline = Boolean.TRUE.equals(effective.get("underline"));
       strike = Boolean.TRUE.equals(effective.get("strikethrough"));
       script = Boolean.TRUE.equals(effective.get("superscript")) ? -1
@@ -441,7 +473,7 @@ final class InlineTextFormat {
     public void updateDrawState(TextPaint paint) {
       updateMeasureState(paint);
       paint.setColor(color);
-      paint.bgColor = background;
+      paint.bgColor = input ? 0 : background;
       paint.setUnderlineText(underline);
       paint.setStrikeThruText(strike);
     }

@@ -3,7 +3,12 @@ package com.inline_text;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextPaint;
+import android.text.style.MetricAffectingSpan;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,6 +25,31 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public final class InlineTextInputTest {
+  @Test
+  public void opaqueInlineBackgroundIsPaintedBeforeTheNativeCaret() {
+    onUi(() -> {
+      InlineTextInput view = new Fixture("{\"text\":\"a   b\",\"styles\":["
+          + "{\"range\":{\"start\":1,\"end\":4},\"style\":{\"backgroundColor\":\"#ff0000\"}}]}").input;
+      view.setLayoutParams(new ViewGroup.LayoutParams(600, 200));
+      view.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, 600, 200);
+      view.requestFocus();
+      view.select(2, 2);
+      Bitmap bitmap = Bitmap.createBitmap(600, 200, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      int x = Math.round(view.getLayout().getPrimaryHorizontal(3));
+      int y = view.getLayout().getLineBottom(0) / 2;
+      assertEquals(Color.RED, bitmap.getPixel(x, y));
+      // Android draws the caret before the glyph pass. That pass must not fill over it.
+      TextPaint paint = new TextPaint();
+      for (MetricAffectingSpan span : view.getText().getSpans(2, 3, MetricAffectingSpan.class)) {
+        span.updateDrawState(paint);
+      }
+      assertEquals(Color.TRANSPARENT, paint.bgColor);
+    });
+  }
+
   @Test
   public void compositionPublishesOneUtf16EditBeforeFlush() {
     onUi(() -> {
