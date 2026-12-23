@@ -3,7 +3,12 @@ package com.inline_text;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.text.TextPaint;
+import android.text.style.MetricAffectingSpan;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,6 +25,89 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public final class InlineTextInputTest {
+  @Test
+  public void nativeSelectAllCoversInlineBackgroundAcrossWrappedLines() {
+    onUi(() -> {
+      InlineTextInput view = new Fixture("{\"text\":\"word word\",\"styles\":[]}",
+          "{\"textAlign\":\"center\",\"backgroundColor\":\"#ffffff\"}").input;
+      int width = (int) Math.ceil(view.getPaint().measureText("word") * 1.6);
+      view.setLayoutParams(new ViewGroup.LayoutParams(width, 400));
+      view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, width, 400);
+      view.requestFocus();
+      view.setSelectionTint(Color.BLUE);
+      view.selectAll();
+      Bitmap bitmap = Bitmap.createBitmap(width, 400, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      assertEquals(2, view.getLayout().getLineCount());
+      for (int line = 0; line < 2; line++) {
+        int y = view.getLayout().getLineTop(line) + 1;
+        assertEquals(Color.BLUE, bitmap.getPixel(width / 2, y));
+        // The native selection extends from the first line to the start of the next.
+        assertEquals(line == 0 ? Color.TRANSPARENT : Color.BLUE, bitmap.getPixel(1, y));
+        assertEquals(line == 0 ? Color.BLUE : Color.TRANSPARENT, bitmap.getPixel(width - 2, y));
+      }
+    });
+  }
+
+  @Test
+  public void inlineBackgroundAtSoftWrapLeavesBothMarginsClear() {
+    onUi(() -> {
+      InlineTextInput view = new Fixture("{\"text\":\"word word\",\"styles\":["
+          + "{\"range\":{\"start\":0,\"end\":5},\"style\":{\"backgroundColor\":\"#ff0000\"}}]}",
+          "{\"textAlign\":\"center\"}").input;
+      int width = (int) Math.ceil(view.getPaint().measureText("word") * 1.6);
+      view.setLayoutParams(new ViewGroup.LayoutParams(width, 400));
+      view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, width, 400);
+      var layout = view.getLayout();
+      assertEquals(5, layout.getLineStart(1));
+      Bitmap bitmap = Bitmap.createBitmap(width, 400, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      assertEquals(Color.RED, bitmap.getPixel(width / 2, 1));
+      assertEquals(Color.TRANSPARENT, bitmap.getPixel(width - 2, 1));
+      assertEquals(Color.TRANSPARENT, bitmap.getPixel(1, layout.getLineTop(1) + 1));
+    });
+  }
+
+  @Test
+  public void opaqueInlineBackgroundIsPaintedBeforeTheNativeCaret() {
+    onUi(() -> {
+      InlineTextInput view = new Fixture("{\"text\":\"a   b\",\"styles\":["
+          + "{\"range\":{\"start\":1,\"end\":4},\"style\":{\"backgroundColor\":\"#ff0000\"}}]}").input;
+      view.setLayoutParams(new ViewGroup.LayoutParams(600, 200));
+      view.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, 600, 200);
+      view.requestFocus();
+      view.select(2, 2);
+      Bitmap bitmap = Bitmap.createBitmap(600, 200, Bitmap.Config.ARGB_8888);
+      view.draw(new Canvas(bitmap));
+      int x = Math.round(view.getLayout().getPrimaryHorizontal(3));
+      int y = view.getLayout().getLineBottom(0) / 2;
+      assertEquals(Color.RED, bitmap.getPixel(x, y));
+      // Android draws the caret before the glyph pass. That pass must not fill over it.
+      TextPaint paint = new TextPaint();
+      for (MetricAffectingSpan span : view.getText().getSpans(2, 3, MetricAffectingSpan.class)) {
+        span.updateDrawState(paint);
+      }
+      assertEquals(Color.TRANSPARENT, paint.bgColor);
+
+      view.setSelectionTint(Color.BLUE);
+      view.select(1, 3);
+      view.draw(new Canvas(bitmap));
+      int inside = Math.round(view.getLayout().getPrimaryHorizontal(2));
+      int outside = Math.round((view.getLayout().getPrimaryHorizontal(4) + x) / 2);
+      assertEquals(Color.BLUE, bitmap.getPixel(inside, y));
+      assertEquals(Color.RED, bitmap.getPixel(outside, y));
+      view.selectAll();
+      view.draw(new Canvas(bitmap));
+      assertEquals(Color.BLUE, bitmap.getPixel(outside, y));
+    });
+  }
+
   @Test
   public void compositionPublishesOneUtf16EditBeforeFlush() {
     onUi(() -> {
@@ -304,14 +392,16 @@ public final class InlineTextInputTest {
     final List<JSONObject> events = new ArrayList<>();
     final InlineTextInput input;
 
-    Fixture(String document) {
+    Fixture(String document) { this(document, null); }
+
+    Fixture(String document, String defaults) {
       Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
       input = new InlineTextInput(context, new InlineTextInput.Events() {
         @Override public void document(JSONObject event) { events.add(event); }
         @Override public void selection(JSONObject event) {}
         @Override public void contentSizeChanged() {}
       });
-      input.updateProps(document, null);
+      input.updateProps(document, defaults);
     }
 
     InputConnection connection() {

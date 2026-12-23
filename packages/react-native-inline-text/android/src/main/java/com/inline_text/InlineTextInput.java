@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -115,6 +116,12 @@ final class InlineTextInput extends EditText {
 
   int minimumContentHeight() {
     return format == null ? 0 : format.minimumHeight();
+  }
+
+  @Override
+  protected void onDraw(Canvas canvas) {
+    if (format != null) format.drawInputBackgrounds(getText(), canvas);
+    super.onDraw(canvas);
   }
 
   void setSelectionTint(Integer color) {
