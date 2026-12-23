@@ -26,7 +26,7 @@ import org.junit.Test;
 
 public final class InlineTextInputTest {
   @Test
-  public void selectAllFollowsCenteredBackgroundAcrossWrappedLines() {
+  public void nativeSelectAllCoversInlineBackgroundAcrossWrappedLines() {
     onUi(() -> {
       InlineTextInput view = new Fixture("{\"text\":\"word word\",\"styles\":[]}",
           "{\"textAlign\":\"center\",\"backgroundColor\":\"#ffffff\"}").input;
@@ -44,8 +44,9 @@ public final class InlineTextInputTest {
       for (int line = 0; line < 2; line++) {
         int y = view.getLayout().getLineTop(line) + 1;
         assertEquals(Color.BLUE, bitmap.getPixel(width / 2, y));
-        assertEquals(Color.TRANSPARENT, bitmap.getPixel(1, y));
-        assertEquals(Color.TRANSPARENT, bitmap.getPixel(width - 2, y));
+        // The native selection extends from the first line to the start of the next.
+        assertEquals(line == 0 ? Color.TRANSPARENT : Color.BLUE, bitmap.getPixel(1, y));
+        assertEquals(line == 0 ? Color.BLUE : Color.TRANSPARENT, bitmap.getPixel(width - 2, y));
       }
     });
   }

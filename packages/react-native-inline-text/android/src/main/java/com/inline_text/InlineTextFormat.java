@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.os.Build;
-import android.text.Layout;
 import android.text.Spannable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -411,37 +410,29 @@ final class InlineTextFormat {
 
   // EditText draws the cursor before glyphs, so a TextPaint background would cover it.
   // Use the layout's selection geometry for aligned and bidirectional text.
-  void drawInputBackgrounds(Spanned text, Canvas canvas, int selectionColor) {
+  void drawInputBackgrounds(Spanned text, Canvas canvas) {
     var layout = view.getLayout();
     if (layout == null) return;
     for (StyleSpan span : text.getSpans(0, text.length(), StyleSpan.class)) {
-      if (span.background != 0) {
-        drawRange(canvas, layout, text.getSpanStart(span), text.getSpanEnd(span), span.background);
+      if (span.background == 0) continue;
+      if (backgroundPath == null) {
+        backgroundPath = new Path();
+        backgroundPaint = new Paint();
       }
-    }
-    int start = view.getSelectionStart();
-    int end = view.getSelectionEnd();
-    if (start >= 0 && end >= 0 && start != end && (view.isFocused() || view.isPressed())) {
-      drawRange(canvas, layout, Math.min(start, end), Math.max(start, end), selectionColor);
-    }
-  }
-
-  private void drawRange(Canvas canvas, Layout layout, int start, int end, int color) {
-    if (backgroundPath == null) {
-      backgroundPath = new Path();
-      backgroundPaint = new Paint();
-    }
-    backgroundPaint.setColor(color);
-    for (int line = layout.getLineForOffset(start); start < end; line++) {
-      int limit = Math.min(end, layout.getLineEnd(line));
-      layout.getSelectionPath(start, limit, backgroundPath);
-      // A line-end offset belongs to the next line, so the selection includes both margins.
-      canvas.save();
-      canvas.clipRect(layout.getLineLeft(line), layout.getLineTop(line),
-          layout.getLineRight(line), layout.getLineBottom(line));
-      canvas.drawPath(backgroundPath, backgroundPaint);
-      canvas.restore();
-      start = limit;
+      backgroundPaint.setColor(span.background);
+      int start = text.getSpanStart(span);
+      int end = text.getSpanEnd(span);
+      for (int line = layout.getLineForOffset(start); start < end; line++) {
+        int limit = Math.min(end, layout.getLineEnd(line));
+        layout.getSelectionPath(start, limit, backgroundPath);
+        // A line-end offset belongs to the next line, so the selection includes both margins.
+        canvas.save();
+        canvas.clipRect(layout.getLineLeft(line), layout.getLineTop(line),
+            layout.getLineRight(line), layout.getLineBottom(line));
+        canvas.drawPath(backgroundPath, backgroundPaint);
+        canvas.restore();
+        start = limit;
+      }
     }
   }
 
