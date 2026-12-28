@@ -24,6 +24,7 @@ import {
   type GestureResponderEvent,
   Keyboard,
   type LayoutChangeEvent,
+  Platform,
   StyleSheet,
   TextInput,
   type TextInputInstance,
@@ -1050,6 +1051,10 @@ function RichTextEditorInner({
         focusedRegionId ?? (transfersInput ? null : blockId);
       if (blockRegistry.focusedId !== nextFocusedId) {
         blockRegistry.setFocusedId(nextFocusedId);
+      }
+
+      if (Platform.OS === 'android' && block?.widgetKey === 'text') {
+        revealAfterKeyboard(blockId, blockId);
       }
 
       // Block 重新获得焦点（WYSIWYG 编辑态 onFocus → onSelect）时收起抽屉。
