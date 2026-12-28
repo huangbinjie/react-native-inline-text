@@ -22,8 +22,8 @@
   UIView *source = [self.window viewWithTag:_sourceTag.integerValue];
   UIView *snapshot = [source snapshotViewAfterScreenUpdates:YES];
   if (!snapshot) return;
-  snapshot.frame = self.bounds;
-  snapshot.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+  snapshot.frame = (CGRect){CGPointZero, source.bounds.size};
+  self.clipsToBounds = YES;
   [self addSubview:snapshot];
 }
 @end

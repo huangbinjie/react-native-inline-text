@@ -3,7 +3,7 @@ package com.inline_text;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.RenderNode;
+import android.graphics.Picture;
 import android.os.Build;
 import android.view.View;
 import com.facebook.react.uimanager.SimpleViewManager;
@@ -20,40 +20,36 @@ public final class DragSnapshotManager extends SimpleViewManager<DragSnapshotMan
   @ReactProp(name = "sourceTag")
   public void setSourceTag(Snapshot view, int tag) {
     view.sourceTag = tag;
-    view.recording = null;
     view.bitmap = null;
     view.invalidate();
   }
 
   static final class Snapshot extends View {
     int sourceTag;
-    RenderNode recording;
     Bitmap bitmap;
 
     Snapshot(ThemedReactContext context) { super(context); }
 
     @Override protected void onDraw(Canvas canvas) {
       if (sourceTag == 0) return;
-      // Record once. The source may leave the tree during the drop animation.
-      if (Build.VERSION.SDK_INT >= 29 && canvas.isHardwareAccelerated()) {
-        if (recording == null || !recording.hasDisplayList()) {
-          View source = getRootView().findViewById(sourceTag);
-          if (source == null || !source.isLaidOut()) return;
-          recording = new RenderNode("block");
-          recording.setPosition(0, 0, source.getWidth(), source.getHeight());
-          source.draw(recording.beginRecording());
-          recording.endRecording();
-        }
-        canvas.drawRenderNode(recording);
-      } else {
-        if (bitmap == null) {
-          View source = getRootView().findViewById(sourceTag);
-          if (source == null || source.getWidth() == 0 || source.getHeight() == 0) return;
-          bitmap = Bitmap.createBitmap(source.getWidth(), source.getHeight(), Bitmap.Config.ARGB_8888);
+      if (bitmap == null) {
+        View source = getRootView().findViewById(sourceTag);
+        if (source == null || !source.isLaidOut()) return;
+        // Freeze pixels, not child RenderNodes that the source can invalidate.
+        int width = Math.min(getWidth(), source.getWidth());
+        int height = Math.min(getHeight(), source.getHeight());
+        if (width == 0 || height == 0) return;
+        if (Build.VERSION.SDK_INT >= 28 && canvas.isHardwareAccelerated()) {
+          Picture picture = new Picture();
+          source.draw(picture.beginRecording(width, height));
+          picture.endRecording();
+          bitmap = Bitmap.createBitmap(picture);
+        } else {
+          bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
           source.draw(new Canvas(bitmap));
         }
-        canvas.drawBitmap(bitmap, 0, 0, null);
       }
+      canvas.drawBitmap(bitmap, 0, 0, null);
     }
   }
 }
