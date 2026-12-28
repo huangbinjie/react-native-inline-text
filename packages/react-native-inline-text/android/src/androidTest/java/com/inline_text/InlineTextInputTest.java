@@ -43,10 +43,10 @@ public final class InlineTextInputTest {
       assertEquals(2, view.getLayout().getLineCount());
       for (int line = 0; line < 2; line++) {
         int y = view.getLayout().getLineTop(line) + 1;
-        assertEquals(Color.BLUE, bitmap.getPixel(width / 2, y));
+        assertEquals(0xffadadff, bitmap.getPixel(width / 2, y));
         // The native selection extends from the first line to the start of the next.
-        assertEquals(line == 0 ? Color.TRANSPARENT : Color.BLUE, bitmap.getPixel(1, y));
-        assertEquals(line == 0 ? Color.BLUE : Color.TRANSPARENT, bitmap.getPixel(width - 2, y));
+        assertEquals(line == 0 ? Color.TRANSPARENT : 0x520000ff, bitmap.getPixel(1, y));
+        assertEquals(line == 0 ? 0x520000ff : Color.TRANSPARENT, bitmap.getPixel(width - 2, y));
       }
     });
   }
@@ -100,11 +100,11 @@ public final class InlineTextInputTest {
       view.draw(new Canvas(bitmap));
       int inside = Math.round(view.getLayout().getPrimaryHorizontal(2));
       int outside = Math.round((view.getLayout().getPrimaryHorizontal(4) + x) / 2);
-      assertEquals(Color.BLUE, bitmap.getPixel(inside, y));
+      assertEquals(0xffad0052, bitmap.getPixel(inside, y));
       assertEquals(Color.RED, bitmap.getPixel(outside, y));
       view.selectAll();
       view.draw(new Canvas(bitmap));
-      assertEquals(Color.BLUE, bitmap.getPixel(outside, y));
+      assertEquals(0xffad0052, bitmap.getPixel(outside, y));
     });
   }
 

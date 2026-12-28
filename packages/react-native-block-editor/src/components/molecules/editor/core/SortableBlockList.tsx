@@ -333,10 +333,13 @@ function EditorBlockDragItem<T extends { id: string }>({
       const visibleHeight = viewport
         ? Math.min(viewport.height, viewportBottom.value - viewport.pageY)
         : viewportBottom.value;
-      const scale =
-        current.sourceHeight > visibleHeight * PREVIEW_SHRINK_HEIGHT_RATIO
-          ? Math.min(0.72, 88 / current.sourceHeight)
-          : 1;
+      // Crop very tall blocks instead of shrinking the entire list to a sliver.
+      const maxHeight = visibleHeight * PREVIEW_SHRINK_HEIGHT_RATIO;
+      const scale = current.sourceHeight > maxHeight ? 0.6 : 1;
+      previewSize.value = {
+        width: current.width,
+        height: Math.min(current.sourceHeight, maxHeight / scale),
+      };
       drag.value = { ...current, previewScale: scale };
       // Native layout can precede painting. Fade in to avoid a white flash.
       previewOpacity.value = withTiming(EDITOR_BLOCK_DRAG_OPACITY, {
@@ -458,7 +461,7 @@ function EditorBlockDragItem<T extends { id: string }>({
         const offsetY =
           current.previewScale === 1
             ? current.grabOffsetY
-            : current.sourceHeight / 2;
+            : previewSize.value.height / 2;
         previewX.value =
           layout.pageX +
           (current.pointerX - offsetX - layout.pageX) * pickupProgress.value;
@@ -473,7 +476,7 @@ function EditorBlockDragItem<T extends { id: string }>({
             x: previewX.value,
             y: previewY.value,
             width: current.width,
-            height: current.sourceHeight,
+            height: previewSize.value.height,
             scale: previewScale.value,
             bounds,
           });
@@ -714,6 +717,7 @@ function EditorBlockDragItem<T extends { id: string }>({
       listLayout,
       pickupProgress,
       previewScale,
+      previewSize,
       previewX,
       previewY,
       returnProgress,
@@ -785,13 +789,13 @@ function EditorBlockDragItem<T extends { id: string }>({
         // Keep the source frame from running local settling while the editor
         // preview finishes the transfer after the source row has unmounted.
         settling.value = true;
-        const { width, sourceHeight } = drag.value;
+        const { width, height } = previewSize.value;
         const scale = Math.min(1, drop.width / width);
         scheduleOnRN(commitTransfer, transferListId, drop);
         previewX.value = withTiming(drop.x - (width * (1 - scale)) / 2, {
           duration: DROP_DURATION,
         });
-        previewY.value = withTiming(drop.y - (sourceHeight * (1 - scale)) / 2, {
+        previewY.value = withTiming(drop.y - (height * (1 - scale)) / 2, {
           duration: DROP_DURATION,
         });
         previewScale.value = withTiming(scale, { duration: DROP_DURATION });
@@ -825,6 +829,7 @@ function EditorBlockDragItem<T extends { id: string }>({
       previewX,
       previewY,
       previewScale,
+      previewSize,
       returnProgress,
       clearDrag,
     ],

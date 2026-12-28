@@ -75,4 +75,6 @@ React Native Block Editor is available under the [MIT License](./LICENSE). The b
 
 ### Block drag previews
 
+Unscaled blocks retain the grab point. Blocks taller than one third of the viewport use a centered 60% preview clipped to that height. The entire block moves on drop.
+
 Install both packages from the same revision and rebuild the native app (including CocoaPods on iOS). The autolinked inline text package registers `RTEDragSnapshotView` on iOS and Android. No application view manager or blur library is required.

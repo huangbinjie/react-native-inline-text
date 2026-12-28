@@ -3,7 +3,7 @@ import { RteDragSnapshotView } from '@rte-test/core/RteDragSnapshotView';
 
 jest.mock('react-native', () => ({
   Platform: { OS: 'android' },
-  UIManager: { getViewManagerConfig: (name: string) => name === 'RTEDragSnapshotView' },
+  UIManager: { hasViewManagerConfig: (name: string) => name === 'RTEDragSnapshotView' },
   requireNativeComponent: (name: string) => name,
   StyleSheet: { absoluteFill: {} },
   View: 'View',

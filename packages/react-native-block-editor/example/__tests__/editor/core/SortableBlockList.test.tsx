@@ -863,9 +863,10 @@ it('keeps an unscaled preview until the return progress finishes even when scale
 it.each<[number, number | undefined, number]>([
   [28, undefined, 1],
   [200, undefined, 1],
-  [201, undefined, 88 / 201],
+  [201, undefined, 0.6],
   [100, 250, 1],
-  [600, undefined, 88 / 600],
+  [600, undefined, 0.6],
+  [2100, undefined, 0.6],
 ])(
   'shrinks against the full viewport after dismissing the keyboard (height=%s, keyboardTop=%s)',
   (height, keyboardTop, expectedScale) => {
@@ -934,6 +935,8 @@ it.each<[number, number | undefined, number]>([
           );
         });
       expect(previewStyle).toBeDefined();
+      const previewHeight = Math.min(height, 200 / expectedScale);
+      expect(previewStyle().height).toBe(previewHeight);
       if (expectedScale === 1) {
         expect(previewStyle().transform).toEqual([
           { translateX: 10 },
@@ -952,7 +955,7 @@ it.each<[number, number | undefined, number]>([
       } else {
         expect(previewStyle().transform).toEqual([
           { translateX: 160 },
-          { translateY: 110 - height / 2 },
+          { translateY: 110 - previewHeight / 2 },
           { scale: expectedScale },
         ]);
       }

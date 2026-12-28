@@ -17,7 +17,7 @@ interface NativeRteDragSnapshotViewProps extends ViewProps {
 }
 
 const isAvailable =
-  Boolean(UIManager.getViewManagerConfig('RTEDragSnapshotView'));
+  UIManager.hasViewManagerConfig('RTEDragSnapshotView');
 
 const NativeRteDragSnapshotView = isAvailable
   ? requireNativeComponent<NativeRteDragSnapshotViewProps>(

@@ -17,6 +17,7 @@ export const sortableBlockStyles = StyleSheet.create({
   item: { position: 'relative', width: '100%' },
   raisedControls: { zIndex: 1 },
   preview: {
+    overflow: 'hidden',
     position: 'absolute',
     top: 0,
     left: 0,
