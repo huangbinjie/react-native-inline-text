@@ -5,6 +5,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import androidx.core.graphics.ColorUtils;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -125,7 +126,8 @@ final class InlineTextInput extends EditText {
   }
 
   void setSelectionTint(Integer color) {
-    setHighlightColor(color == null ? originalHighlightColor : color);
+    // Match the 32% selection fill on iOS without fading the caret or handles.
+    setHighlightColor(color == null ? originalHighlightColor : ColorUtils.setAlphaComponent(color, 82));
     if (Build.VERSION.SDK_INT >= 29) {
       tint(getTextCursorDrawable(), color);
       tint(getTextSelectHandle(), color);
