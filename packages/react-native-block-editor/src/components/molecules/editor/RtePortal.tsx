@@ -4,8 +4,8 @@
  * @date 2026-11-03
  */
 import { useMemoizedFn } from 'ahooks';
-import React, { createContext, useContext, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import React, { createContext, useContext, useRef, useState } from 'react';
+import { Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Portal as PaperPortal } from 'react-native-paper';
 import { FullWindowOverlay } from 'react-native-screens';
@@ -70,6 +70,29 @@ export function useRtePresentDrawer() {
   return useContext(PresentDrawerContext);
 }
 
+// A screen-local host can start below a navigation header. Extend only the
+// top and left edges so bottom-aligned controls keep their original inset.
+function AndroidWindowLayer({ children }: React.PropsWithChildren) {
+  const layer = useRef<ViewInstance>(null);
+  const [origin, setOrigin] = useState({ top: 0, left: 0 });
+  return (
+    <View
+      pointerEvents="box-none"
+      style={StyleSheet.absoluteFill}
+      ref={layer}
+      onLayout={() => {
+        layer.current?.measureInWindow((x, y) =>
+          setOrigin({ top: -y, left: -x }),
+        );
+      }}
+    >
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, origin]}>
+        {children}
+      </View>
+    </View>
+  );
+}
+
 /** Native window placement keeps page coordinates and full-window masks intact. */
 export function RtePortal({
   children,
@@ -77,9 +100,12 @@ export function RtePortal({
 }: React.ComponentProps<typeof PaperPortal>) {
   const active = useContext(PortalActiveContext);
   if (!active) return null;
-  // Android already has a gesture root and a full-size, touch-through Paper host.
   if (Platform.OS === 'android') {
-    return <PaperPortal {...restProps}>{children}</PaperPortal>;
+    return (
+      <PaperPortal {...restProps}>
+        <AndroidWindowLayer>{children}</AndroidWindowLayer>
+      </PaperPortal>
+    );
   }
   return (
     <PaperPortal {...restProps}>
