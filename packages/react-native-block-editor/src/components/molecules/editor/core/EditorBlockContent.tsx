@@ -10,6 +10,7 @@ import { useMemoizedFn } from 'ahooks';
 import React, {
   useCallback,
   useContext,
+  useImperativeHandle,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -94,6 +95,9 @@ function withTrailingText(
 }
 
 export function EditorBlockContent({
+  ref,
+  singleLine,
+  onSubmitEditing,
   id,
   focusKey = id,
   nodes,
@@ -110,6 +114,10 @@ export function EditorBlockContent({
   fillSingleBlock = false,
 }: {
   id: string;
+  ref?: React.Ref<{ focus(): void }>;
+  /** Keep text on one line and submit instead of splitting the block. */
+  singleLine?: boolean;
+  onSubmitEditing?: () => void;
   focusKey?: string;
   nodes: RichTextNode[];
   defaultTextStyle?: TextStyle;
@@ -623,6 +631,9 @@ export function EditorBlockContent({
       if (block) focus(block.id, selection);
     },
   );
+  useImperativeHandle(ref, () => ({
+    focus: () => restoreContentFocus(0, { start: 0, end: 0 }),
+  }), [restoreContentFocus]);
   const receiver = useBlockKeyboardReceiver(
     blockInputId,
     parent.runtime,
@@ -754,9 +765,11 @@ export function EditorBlockContent({
               onChangeSelection: parent.environment.host.onChangeSelection,
               onStopEditing: parent.environment.host.onStopEditing,
               onPaste: paste,
+              onSubmitEditing,
             },
             values: {
               defaultTextStyle,
+              singleLine,
               placeholder: index === 0 ? placeholder : undefined,
               placeholderTextColor: index === 0 ? placeholderTextColor : undefined,
               editingTextBackgroundColor,
@@ -781,6 +794,8 @@ export function EditorBlockContent({
       selectedId,
       focusedBlockId,
       defaultTextStyle,
+      singleLine,
+      onSubmitEditing,
       placeholder,
       placeholderTextColor,
       editingTextBackgroundColor,

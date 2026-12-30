@@ -73,6 +73,7 @@ interface EditorEnrichedTextInputProps {
   onFocus: () => void;
   onKeyPress?: (blockId: string, key: string, shiftKey?: boolean) => void;
   onPasteHtml?: (blockId: string, event: TextHtmlPaste) => void;
+  singleLine?: boolean;
   placeholder?: string;
   placeholderTextColor?: ColorValue;
   style?: TextStyle;
@@ -98,6 +99,7 @@ export function EditorEnrichedTextInput({
   onKeyPress,
   onLinkPress,
   onPasteHtml,
+  singleLine,
   placeholder,
   placeholderTextColor,
   requestedFontStyle,
@@ -165,7 +167,8 @@ export function EditorEnrichedTextInput({
       baseTextStyle={baseTextStyle}
       placeholder={placeholder}
       placeholderTextColor={placeholderTextColor}
-      scrollEnabled={false}
+      singleLine={singleLine}
+      scrollEnabled={singleLine === true}
       onLinkPress={
         !host?.disableLinkNavigation && onLinkPress
           ? event => onLinkPress(blockId, event)

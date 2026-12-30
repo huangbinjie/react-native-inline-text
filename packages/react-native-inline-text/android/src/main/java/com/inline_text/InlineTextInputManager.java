@@ -153,6 +153,11 @@ final class InlineTextInputManager extends SimpleViewManager<InlineTextInputMana
   }
 
   @Override
+  public void setSingleLine(Host view, boolean value) {
+    view.input.setSingleLineMode(value);
+  }
+
+  @Override
   public void setScrollEnabled(Host view, boolean value) {
     view.input.setScrolling(value);
   }

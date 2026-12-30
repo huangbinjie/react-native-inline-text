@@ -17,7 +17,7 @@ struct RNITTextInputProps : Props {
   std::string defaultTextStyle, initialContent, placeholder;
   UIColor *selectionColor = nil, *placeholderTextColor = nil;
   bool autoFocus = false, editable = true, scrollEnabled = true, spellCheck = true;
-  bool interceptStructuralKeys = false, interceptHtmlPaste = false;
+  bool singleLine = false, interceptStructuralKeys = false, interceptHtmlPaste = false;
 };
 struct RNITTextProps : Props {
   std::string defaultTextStyle, content;

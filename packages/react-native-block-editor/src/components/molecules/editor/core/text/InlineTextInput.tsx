@@ -43,6 +43,7 @@ interface InlineTextInputProps extends Pick<
   RichTextInputProps,
   | 'autoFocus'
   | 'editable'
+  | 'singleLine'
   | 'placeholder'
   | 'placeholderTextColor'
   | 'scrollEnabled'

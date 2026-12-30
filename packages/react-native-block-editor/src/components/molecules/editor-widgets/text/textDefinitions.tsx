@@ -140,6 +140,8 @@ function EditableTextNode() {
         {
           textBlockProps: {
             style: env.values.defaultTextStyle,
+            singleLine: env.values.singleLine,
+            onSubmitEditing: env.host.onSubmitEditing,
             placeholder: env.values.placeholder,
             placeholderTextColor: env.values.placeholderTextColor,
             editingTextBackgroundColor: env.values.editingTextBackgroundColor,

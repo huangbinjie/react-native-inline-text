@@ -245,7 +245,16 @@
   _placeholderLabel.textColor = color ?: UIColor.placeholderTextColor;
 }
 
+- (void)setSingleLine:(BOOL)singleLine {
+  if (_singleLine == singleLine) return;
+  _singleLine = singleLine;
+  self.textContainer.widthTracksTextView = !singleLine;
+  self.textContainer.maximumNumberOfLines = singleLine ? 1 : 0;
+  self.textContainer.size = CGSizeMake(singleLine ? CGFLOAT_MAX : self.bounds.size.width, CGFLOAT_MAX);
+}
+
 - (void)insertText:(NSString *)text {
+  if (self.singleLine && [text isEqualToString:@"\n"] && self.markedTextRange) [self unmarkText];
   if (self.onStructuralKey && !self.markedTextRange) {
     if ([text isEqualToString:@"\n"]) {
       self.onStructuralKey(@"Enter", NO);
@@ -255,6 +264,12 @@
       self.onStructuralKey(@"Tab", NO);
       return;
     }
+  }
+  if (self.singleLine && [text rangeOfCharacterFromSet:NSCharacterSet.newlineCharacterSet].location != NSNotFound) {
+    text = [text stringByReplacingOccurrencesOfString:@"\\s*[\\r\\n]+\\s*" withString:@" "
+                                             options:NSRegularExpressionSearch range:NSMakeRange(0, text.length)];
+    text = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (!text.length) return;
   }
   [super insertText:text];
 }
@@ -354,6 +369,11 @@
 }
 
 - (void)pasteFromPasteboard:(UIPasteboard *)pasteboard {
+  if (self.singleLine) {
+    NSString *plain = [pasteboard.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    if (plain.length) [self insertText:plain];
+    return;
+  }
   if (self.onHtmlPaste) {
     NSData *data = [pasteboard dataForPasteboardType:@"public.html"];
     NSString *html = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : nil;
