@@ -898,7 +898,7 @@ export function EditorBlockContent({
         testID={blockInputId}
         value=""
         multiline={false}
-        blurOnSubmit={false}
+        submitBehavior="submit"
         style={{
           position: 'absolute',
           top: blockInput?.top ?? 0,
