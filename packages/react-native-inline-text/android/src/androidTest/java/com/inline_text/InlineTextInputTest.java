@@ -6,6 +6,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import androidx.test.filters.SdkSuppress;
 import android.os.Bundle;
 import android.text.TextPaint;
 import android.text.style.MetricAffectingSpan;
@@ -25,6 +27,37 @@ import org.json.JSONObject;
 import org.junit.Test;
 
 public final class InlineTextInputTest {
+  @Test
+  @SdkSuppress(minSdkVersion = 29)
+  public void emptyLineKeepsItsHeightAcrossFirstInputAndDeletion() {
+    onUi(() -> {
+      Fixture fixture = new Fixture("{\"text\":\"\",\"styles\":[]}", "{\"fontSize\":16,\"lineHeight\":23}");
+      InlineTextInput view = fixture.input;
+      view.setLayoutParams(new ViewGroup.LayoutParams(600, 400));
+      view.requestFocus();
+      view.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, 600, 400);
+      int height = view.minimumContentHeight();
+      assertTrue(height > 0);
+      assertCursorHeight(view, height);
+      InputConnection connection = fixture.connection();
+      connection.commitText("a", 1);
+      assertEquals("a", view.getText().toString());
+      assertCursorHeight(view, height);
+      connection.deleteSurroundingText(1, 0);
+      assertEquals("", view.getText().toString());
+      assertCursorHeight(view, height);
+    });
+  }
+
+  private static void assertCursorHeight(InlineTextInput view, int expected) {
+    Drawable cursor = view.getTextCursorDrawable();
+    int bottom = view.getLayout().getLineBottom(0);
+    cursor.setBounds(0, -2, 3, bottom + 3);
+    assertEquals(expected + 5, cursor.getBounds().height());
+  }
+
   @Test
   public void nativeSelectAllCoversInlineBackgroundAcrossWrappedLines() {
     onUi(() -> {

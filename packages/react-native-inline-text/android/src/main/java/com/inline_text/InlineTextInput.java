@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import androidx.core.graphics.ColorUtils;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
@@ -74,6 +75,18 @@ final class InlineTextInput extends EditText {
     setIncludeFontPadding(false);
     setHorizontallyScrolling(false);
     setInputType(INPUT_TYPE);
+    if (Build.VERSION.SDK_INT >= 29 && getTextCursorDrawable() != null) {
+      // Empty lines ignore LineHeightSpan. Preserve the system cursor padding and blink behavior.
+      setTextCursorDrawable(new DrawableWrapper(getTextCursorDrawable()) {
+        @Override public void setBounds(int left, int top, int right, int bottom) {
+          int height = minimumContentHeight();
+          if (length() == 0 && height > 0 && getLayout() != null) {
+            bottom += height - getLayout().getLineBottom(0);
+          }
+          super.setBounds(left, top, right, bottom);
+        }
+      });
+    }
     setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
     setFilters(new InputFilter[] {(source, start, end, dest, destStart, destEnd) -> {
       Range range = new Range(destStart, destEnd);

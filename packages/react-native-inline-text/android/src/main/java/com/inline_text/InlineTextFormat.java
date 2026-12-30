@@ -321,7 +321,7 @@ final class InlineTextFormat {
   }
 
   void ensureLineHeight(Spannable text) {
-    if (lineHeight > 0 && text.length() > 0 && text.getSpans(0, text.length(), ExactLineHeight.class).length == 0) {
+    if (lineHeight > 0 && text.getSpans(0, text.length(), ExactLineHeight.class).length == 0) {
       text.setSpan(new ExactLineHeight(lineHeight), 0, text.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
     }
   }
