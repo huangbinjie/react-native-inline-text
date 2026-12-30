@@ -2978,7 +2978,7 @@ function RichTextEditorInner({
                         <TextInput
                           ref={hiddenTextInputRef}
                           accessible={false}
-                          blurOnSubmit={false}
+                          submitBehavior="submit"
                           multiline={false}
                           onBlur={handleHiddenInputBlur}
                           onChangeText={handleHiddenInputText}
