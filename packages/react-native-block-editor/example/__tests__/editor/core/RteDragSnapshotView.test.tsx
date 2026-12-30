@@ -1,4 +1,4 @@
-/** huangbinjie <7148809+huangbinjie@users.noreply.github.com> · 2026-12-23 · Native preview discovery. */
+/** huangbinjie · 2026-12-23 · Native preview discovery. */
 import { RteDragSnapshotView } from '@rte-test/core/RteDragSnapshotView';
 
 jest.mock('react-native', () => ({

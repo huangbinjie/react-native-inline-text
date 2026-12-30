@@ -1,4 +1,4 @@
-// huangbinjie <7148809+huangbinjie@users.noreply.github.com> · 2026-12-23 · Detached block preview.
+// huangbinjie · 2026-12-23 · Detached block preview.
 package com.inline_text;
 
 import android.content.Context;

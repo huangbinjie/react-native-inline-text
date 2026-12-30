@@ -1,6 +1,6 @@
 /**
  * Native snapshot bridge for an already rendered RTE block.
- * @author OpenAI Codex <codex@openai.com>
+ * @author OpenAI Codex
  * @date 2026-11-04
  */
 import React from 'react';

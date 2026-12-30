@@ -1,5 +1,5 @@
 /**
- * @author Bin Huang <7148809+huangbinjie@users.noreply.github.com>
+ * @author Bin Huang
  * @date 2026-12-08
  * @description Minimal external definitions for editor extension contract tests.
  */

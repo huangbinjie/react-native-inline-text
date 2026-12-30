@@ -1,4 +1,4 @@
-// huangbinjie <7148809+huangbinjie@users.noreply.github.com> · 2026-12-30 · Snapshot a sized view before its layout flag settles.
+// huangbinjie · 2026-12-30 · Snapshot a sized view before its layout flag settles.
 package com.inline_text;
 
 import static org.junit.Assert.assertEquals;
