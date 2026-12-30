@@ -1,5 +1,5 @@
 /**
- * @author huangbinjie <7148809+huangbinjie@users.noreply.github.com>
+ * @author huangbinjie
  * @date 2026-12-08
  * @description Binds default text commands to the active document and text region.
  */

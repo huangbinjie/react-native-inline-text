@@ -1,5 +1,5 @@
 /** Browser Playground example by huangbinjie
- *  7148809+huangbinjie@users.noreply.github.com · 2026-12-07
+ * 2026-12-07
  */
 import { Text, View } from 'react-native';
 import {

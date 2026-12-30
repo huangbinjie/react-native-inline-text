@@ -1,5 +1,5 @@
 /**
- * @author huangbinjie <7148809+huangbinjie@users.noreply.github.com>
+ * @author huangbinjie
  * @date 2026-12-08
  * @description Public interfaces for host-provided editor controls.
  */

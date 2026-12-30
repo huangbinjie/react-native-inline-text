@@ -94,10 +94,7 @@ export function parseRichTextContent(
       };
     }
 
-    // Web reference: katana-web/apps/web-common/components-ui/template/components/
-    // LexicalPostViewer.tsx + lexical/state/utils/getJsonState.tsx. The web viewer
-    // rejects a non-root/invalid RTE JSON when htmlValue is available and renders
-    // the legacy HTML instead.
+    // Prefer legacy HTML when the document has no valid root.
     if (htmlValue?.trim()) {
       return fallbackToHtmlOrText(htmlValue, plainText, trimmed);
     }

@@ -1,6 +1,7 @@
-// huangbinjie <7148809+huangbinjie@users.noreply.github.com> · 2026-12-23 · Detached block preview.
+// huangbinjie · 2026-12-23 · Detached block preview.
 package com.inline_text;
 
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Picture;
@@ -28,13 +29,14 @@ public final class DragSnapshotManager extends SimpleViewManager<DragSnapshotMan
     int sourceTag;
     Bitmap bitmap;
 
-    Snapshot(ThemedReactContext context) { super(context); }
+    Snapshot(Context context) { super(context); }
 
     @Override protected void onDraw(Canvas canvas) {
       if (sourceTag == 0) return;
       if (bitmap == null) {
         View source = getRootView().findViewById(sourceTag);
-        if (source == null || !source.isLaidOut()) return;
+        if (source == null) return;
+        // Reattachment can clear isLaidOut() while the view still has drawable bounds.
         // Freeze pixels, not child RenderNodes that the source can invalidate.
         int width = Math.min(getWidth(), source.getWidth());
         int height = Math.min(getHeight(), source.getHeight());

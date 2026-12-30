@@ -1,5 +1,5 @@
 /**
- * @author 黄斌杰 <7148809+huangbinjie@users.noreply.github.com>
+ * @author 黄斌杰
  * @date 2026-12-07
  * @description Exercise the installed RTE package in a standard React Native app.
  */

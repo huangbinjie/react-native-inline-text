@@ -1,5 +1,5 @@
 /**
- * @author huangbinjie <7148809+huangbinjie@users.noreply.github.com>
+ * @author huangbinjie
  * @date 2026-12-07
  * @description Browser selection and inline formatting for text blocks in the playground.
  */
