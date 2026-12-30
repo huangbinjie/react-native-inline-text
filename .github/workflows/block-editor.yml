@@ -17,10 +17,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: block-editor-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   ios:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 35
+    env:
+      BUNDLE_PATH: ${{ github.workspace }}/example-gems
+      USE_CCACHE: '1'
+      CCACHE_DIR: ${{ github.workspace }}/example-ccache
+      CCACHE_MAXSIZE: 1500M
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -28,7 +37,28 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '22'
-          package-manager-cache: false
+          cache: npm
+          cache-dependency-path: packages/react-native-block-editor/example/package-lock.json
+      - name: Identify native toolchain
+        id: tools
+        run: |
+          command -v ccache || brew install ccache
+          echo "xcode=$(xcodebuild -version | tail -1 | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
+          echo "ruby=$(ruby -e 'print RUBY_VERSION')" >> "$GITHUB_OUTPUT"
+      - name: Cache gems and CocoaPods downloads
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: |
+            ${{ env.BUNDLE_PATH }}
+            ~/Library/Caches/CocoaPods
+          key: example-deps-${{ runner.arch }}-${{ steps.tools.outputs.ruby }}-${{ hashFiles('packages/react-native-block-editor/example/Gemfile.lock', 'packages/react-native-block-editor/example/ios/Podfile.lock') }}
+      - name: Cache native compilation
+        uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: example-ccache-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-${{ github.sha }}
+          restore-keys: |
+            example-ccache-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-
       - name: Pack Inline Text from the same checkout
         run: npm pack ./packages/react-native-inline-text --ignore-scripts --pack-destination packages/react-native-block-editor
       - name: Pack Block Editor
@@ -61,4 +91,8 @@ jobs:
         run: >-
           xcodebuild -workspace ios/RteExample.xcworkspace -scheme RteExample
           -configuration Release -destination 'generic/platform=iOS Simulator'
+          CCACHE_DIR="$CCACHE_DIR" CCACHE_MAXSIZE="$CCACHE_MAXSIZE"
           CODE_SIGNING_ALLOWED=NO build
+      - name: Report native cache usage
+        if: always()
+        run: ccache --show-stats
