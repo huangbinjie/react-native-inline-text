@@ -87,6 +87,7 @@ export interface RichTextInputProps extends ViewProps {
   selectionColor?: ColorValue;
   autoFocus?: boolean;
   editable?: boolean;
+  singleLine?: boolean;
   placeholder?: string;
   placeholderTextColor?: ColorValue;
   scrollEnabled?: boolean;

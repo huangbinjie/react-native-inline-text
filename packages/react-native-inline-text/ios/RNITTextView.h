@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 
 @interface RNITTextView : UITextView
+@property (nonatomic) BOOL singleLine;
 @property (nonatomic) CGFloat verticalInsets;
 @property (nonatomic) CGFloat preferredLineHeight;
 @property (nonatomic, copy) void (^onHeightChange)(CGFloat height);

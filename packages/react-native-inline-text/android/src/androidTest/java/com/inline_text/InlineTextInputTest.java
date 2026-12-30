@@ -28,6 +28,27 @@ import org.junit.Test;
 
 public final class InlineTextInputTest {
   @Test
+  public void singleLineKeepsLongTextOnOneRowAndFlattensPastedBreaks() {
+    onUi(() -> {
+      Fixture fixture = new Fixture("{\"text\":\"\",\"styles\":[]}");
+      InlineTextInput view = fixture.input;
+      view.setSingleLineMode(true);
+      view.interceptStructuralKeys = true;
+      view.setLayoutParams(new ViewGroup.LayoutParams(100, 300));
+      view.measure(View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY),
+          View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY));
+      view.layout(0, 0, 100, 300);
+      InputConnection connection = fixture.connection();
+      connection.commitText("First line \r\n  second line", 1);
+      assertEquals("First line second line", view.getText().toString());
+      assertEquals(1, view.getLayout().getLineCount());
+      connection.commitText("\n", 1);
+      assertEquals("First line second line", view.getText().toString());
+      assertEquals("Enter", fixture.events.get(fixture.events.size() - 1).optString("key"));
+    });
+  }
+
+  @Test
   @SdkSuppress(minSdkVersion = 29)
   public void emptyLineKeepsItsHeightAcrossFirstInputAndDeletion() {
     onUi(() -> {

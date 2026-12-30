@@ -64,6 +64,10 @@ export interface TextWidgetInputOptions {
 
 export interface TextWidgetEditorProps {
   style?: import('react-native').TextStyle;
+  singleLine?: boolean;
+  onSubmitEditing?: () => void;
+  placeholder?: string;
+  placeholderTextColor?: import('react-native').ColorValue;
   editingTextBackgroundColor?: string | null;
   block: EditorTextBlock;
   isEditingText?: boolean;
@@ -139,6 +143,10 @@ export function TextWidget({
 
 const TextWidgetEditor = memo(function TextWidgetEditor({
   style,
+  singleLine,
+  onSubmitEditing,
+  placeholder,
+  placeholderTextColor,
   editingTextBackgroundColor,
   block,
   isEditingText = false,
@@ -438,6 +446,9 @@ const TextWidgetEditor = memo(function TextWidgetEditor({
     >
       <EditorEnrichedTextInput
         autoFocus={isEditingText}
+        singleLine={singleLine}
+        placeholder={placeholder}
+        placeholderTextColor={placeholderTextColor}
         blockId={block.id}
         initialDocument={block.data}
         tag={heading ?? (blockQuote ? 'blockquote' : undefined)}
@@ -458,7 +469,13 @@ const TextWidgetEditor = memo(function TextWidgetEditor({
         onChangeSelection={handleChangeSelection}
         onChangeState={handleChangeStyleState}
         onFocus={handleFocus}
-        onKeyPress={handleKeyPress}
+        onKeyPress={(id, key, shift) => {
+          if (singleLine && key === 'Enter') {
+            onSubmitEditing?.();
+            return;
+          }
+          handleKeyPress(id, key, shift);
+        }}
         onPasteHtml={onPasteHtml}
         requestedFontStyle={inputTextStyle.italic ? 'italic' : 'normal'}
         style={{

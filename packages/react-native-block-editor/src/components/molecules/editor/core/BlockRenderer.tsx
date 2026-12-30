@@ -221,10 +221,14 @@ export function BlockRenderer({
         onIndent: widgetHost?.host.onIndent,
         onPaste: widgetHost?.host.onPaste,
         onSelect: selectBlock,
+        onSubmitEditing: widgetHost?.host.onSubmitEditing,
         onStopEditing: widgetHost?.host.onStopEditing,
       },
       values: {
         defaultTextStyle: widgetHost?.values.defaultTextStyle,
+        singleLine: widgetHost?.values.singleLine,
+        placeholder: widgetHost?.values.placeholder,
+        placeholderTextColor: widgetHost?.values.placeholderTextColor,
         editingTextBackgroundColor:
           widgetHost?.values.editingTextBackgroundColor,
       },
@@ -238,6 +242,10 @@ export function BlockRenderer({
       widgetHost?.host.onPaste,
       widgetHost?.host.onStopEditing,
       widgetHost?.values.defaultTextStyle,
+      widgetHost?.host.onSubmitEditing,
+      widgetHost?.values.singleLine,
+      widgetHost?.values.placeholder,
+      widgetHost?.values.placeholderTextColor,
       widgetHost?.values.editingTextBackgroundColor,
     ],
   );

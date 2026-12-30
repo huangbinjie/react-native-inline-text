@@ -76,6 +76,7 @@ using namespace facebook::react;
   const auto &previous = static_cast<const RNITTextInputProps &>(*_props);
   const auto &next = static_cast<const RNITTextInputProps &>(*props);
   _textView.editable = next.editable;
+  _textView.singleLine = next.singleLine;
   _textView.scrollEnabled = next.scrollEnabled;
   _textView.spellCheckingType = next.spellCheck ? UITextSpellCheckingTypeDefault : UITextSpellCheckingTypeNo;
   _textView.autocorrectionType = next.spellCheck ? UITextAutocorrectionTypeDefault : UITextAutocorrectionTypeNo;

@@ -271,10 +271,14 @@ export interface WidgetHostContext {
     onIndent?: (delta: 1 | -1) => void;
     onPaste?: (regionId: string, event: unknown) => void;
     onSelect: (blockId: string, focusedRegionId?: string) => void;
+    onSubmitEditing?: () => void;
     onStopEditing?: (regionId: string) => void;
   };
   values: {
     defaultTextStyle?: TextStyle;
+    singleLine?: boolean;
+    placeholder?: string;
+    placeholderTextColor?: TextStyle['color'];
     editingTextBackgroundColor?: string | null;
   };
 }

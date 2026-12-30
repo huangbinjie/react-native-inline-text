@@ -60,6 +60,7 @@ final class InlineTextInput extends EditText {
   private boolean updating;
   private boolean editable = true;
   private boolean scrollEnabled = true;
+  private boolean singleLine;
   private int batchDepth;
   boolean interceptStructuralKeys;
   boolean interceptHtmlPaste;
@@ -91,7 +92,14 @@ final class InlineTextInput extends EditText {
     setFilters(new InputFilter[] {(source, start, end, dest, destStart, destEnd) -> {
       Range range = new Range(destStart, destEnd);
       rejectedPartialEdit = !range.equals(snap(dest, range));
-      return rejectedPartialEdit ? dest.subSequence(destStart, destEnd) : null;
+      if (rejectedPartialEdit) return dest.subSequence(destStart, destEnd);
+      if (singleLine && !updating && end > start) {
+        String inserted = source.subSequence(start, end).toString();
+        if (inserted.indexOf('\n') >= 0 || inserted.indexOf('\r') >= 0) {
+          return inserted.replaceAll("\\s*[\\r\\n]+\\s*", " ").trim();
+        }
+      }
+      return null;
     }});
     addTextChangedListener(new TextWatcher() {
       @Override
@@ -193,6 +201,13 @@ final class InlineTextInput extends EditText {
     if (getInputType() == type) return;
     setRawInputType(type);
     if (hasFocus()) keyboard().restartInput(this);
+  }
+
+  void setSingleLineMode(boolean value) {
+    if (singleLine == value) return;
+    singleLine = value;
+    setHorizontallyScrolling(value);
+    setMaxLines(value ? 1 : Integer.MAX_VALUE);
   }
 
   void setScrolling(boolean value) {
@@ -446,7 +461,9 @@ final class InlineTextInput extends EditText {
   }
 
   private boolean structural(String key, boolean shift) {
-    if (!editable || !interceptStructuralKeys || composing()) return false;
+    if (!editable || !interceptStructuralKeys) return false;
+    if (singleLine && "Enter".equals(key) && composing()) finishComposition();
+    if (composing()) return false;
     Range current = selectionFromView();
     if ("Backspace".equals(key) && (current.start() != 0 || !current.empty())) return false;
     sync(true);
@@ -488,12 +505,14 @@ final class InlineTextInput extends EditText {
       Range current = selectionFromView();
       ClipData.Item item = data.getItemAt(0);
       String html = item.getHtmlText();
-      if (interceptHtmlPaste && id == android.R.id.paste && html != null && !html.isEmpty()) {
+      if (!singleLine && interceptHtmlPaste && id == android.R.id.paste && html != null && !html.isEmpty()) {
         publish(jsonObject("html", html));
       } else {
         CharSequence plain = item.getText();
         if (plain == null) return false;
-        getText().replace(current.start(), current.end(), plain.toString());
+        String value = plain.toString();
+        if (singleLine) value = value.trim();
+        if (!singleLine || !value.isEmpty()) getText().replace(current.start(), current.end(), value);
       }
       return true;
     }

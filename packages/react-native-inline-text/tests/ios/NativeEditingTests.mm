@@ -165,6 +165,21 @@ static void TestReadOnlyComponent(void) {
         [component.inputEvents.lastObject isEqual:link], "read-only link can be activated as an accessibility action");
 }
 
+static void TestSingleLineInput(void) {
+  RNITTextView *view = [[RNITTextView alloc] initWithFrame:CGRectMake(0, 0, 80, 60)];
+  view.singleLine = YES;
+  __block BOOL submitted = NO;
+  view.onStructuralKey = ^(NSString *key, BOOL shifted) { submitted = [key isEqual:@"Enter"]; };
+  UIPasteboard *clipboard = [UIPasteboard pasteboardWithUniqueName];
+  clipboard.string = @" First line \r\n second line ";
+  [view pasteFromPasteboard:clipboard];
+  [UIPasteboard removePasteboardWithName:clipboard.name];
+  [view insertText:@"\n"];
+  Check(submitted && [view.text isEqual:@"First line second line"], "single-line paste and Return");
+  Check(view.textContainer.maximumNumberOfLines == 1 && !view.textContainer.widthTracksTextView,
+        "single-line input uses a horizontally scrolling text container");
+}
+
 static void TestNaturalLineHeights(void) {
   RNITTextView *view = [[RNITTextView alloc] initWithFrame:CGRectMake(0, 0, 220, 160)];
   view.scrollEnabled = NO;
@@ -658,6 +673,7 @@ static void TestRenderedHighlight(NSString *text, NSUInteger start, NSUInteger f
   TestAnnotations();
   TestReadOnlyComponent();
   RNITRunTypographyTests(Check);
+  TestSingleLineInput();
   TestNaturalLineHeights();
   TestRenderedHighlight(@"X WIDE short", 2, 3, 8, NSNotFound,
                         "automatic wraps paint translucent highlight on both lines",

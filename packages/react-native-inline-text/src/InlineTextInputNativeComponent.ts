@@ -11,6 +11,7 @@ interface NativeProps extends ViewProps {
   selectionColor?: ColorValue;
   autoFocus?: boolean;
   editable?: CodegenTypes.WithDefault<boolean, true>;
+  singleLine?: boolean;
   placeholder?: string;
   placeholderTextColor?: ColorValue;
   scrollEnabled?: CodegenTypes.WithDefault<boolean, true>;
