@@ -1,7 +1,7 @@
 /**
  * editor-widgets/text/listMarkers — 列表 marker 派生工具（view 编辑共用）。
  *
- * marker 规则对齐 web katana-web（bullet 三符号循环 / number 五格式循环），
+ * marker 按层级循环（bullet 三种符号 / number 五种格式），
  * 只由 (listType, depth, 序号) 决定，与父链列表类型无关 ——
  * 嵌套在 bullet 第二层的 number list 直接显示 A. 而不是 1.
  *
