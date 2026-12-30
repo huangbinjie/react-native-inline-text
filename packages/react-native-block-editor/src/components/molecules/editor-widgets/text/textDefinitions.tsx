@@ -140,6 +140,8 @@ function EditableTextNode() {
         {
           textBlockProps: {
             style: env.values.defaultTextStyle,
+            placeholder: env.values.placeholder,
+            placeholderTextColor: env.values.placeholderTextColor,
             editingTextBackgroundColor: env.values.editingTextBackgroundColor,
             isEditingText: env.isEditing,
             onIndent: env.host.onIndent,

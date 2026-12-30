@@ -64,6 +64,8 @@ export interface TextWidgetInputOptions {
 
 export interface TextWidgetEditorProps {
   style?: import('react-native').TextStyle;
+  placeholder?: string;
+  placeholderTextColor?: import('react-native').ColorValue;
   editingTextBackgroundColor?: string | null;
   block: EditorTextBlock;
   isEditingText?: boolean;
@@ -139,6 +141,8 @@ export function TextWidget({
 
 const TextWidgetEditor = memo(function TextWidgetEditor({
   style,
+  placeholder,
+  placeholderTextColor,
   editingTextBackgroundColor,
   block,
   isEditingText = false,
@@ -438,6 +442,8 @@ const TextWidgetEditor = memo(function TextWidgetEditor({
     >
       <EditorEnrichedTextInput
         autoFocus={isEditingText}
+        placeholder={placeholder}
+        placeholderTextColor={placeholderTextColor}
         blockId={block.id}
         initialDocument={block.data}
         tag={heading ?? (blockQuote ? 'blockquote' : undefined)}

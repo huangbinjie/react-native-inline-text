@@ -275,6 +275,8 @@ export interface WidgetHostContext {
   };
   values: {
     defaultTextStyle?: TextStyle;
+    placeholder?: string;
+    placeholderTextColor?: TextStyle['color'];
     editingTextBackgroundColor?: string | null;
   };
 }

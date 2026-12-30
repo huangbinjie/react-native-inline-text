@@ -98,6 +98,8 @@ export function EditorBlockContent({
   focusKey = id,
   nodes,
   defaultTextStyle: localTextStyle,
+  placeholder,
+  placeholderTextColor,
   editingTextBackgroundColor,
   backgroundContainerStyle,
   style,
@@ -111,6 +113,9 @@ export function EditorBlockContent({
   focusKey?: string;
   nodes: RichTextNode[];
   defaultTextStyle?: TextStyle;
+  /** Native hint on the first text row. Never included in the document. */
+  placeholder?: string;
+  placeholderTextColor?: TextStyle['color'];
   /** Optional host-provided background for active nested text inputs. */
   editingTextBackgroundColor?: string | null;
   /** Size the background tap surface independently of the document layout. */
@@ -752,6 +757,8 @@ export function EditorBlockContent({
             },
             values: {
               defaultTextStyle,
+              placeholder: index === 0 ? placeholder : undefined,
+              placeholderTextColor: index === 0 ? placeholderTextColor : undefined,
               editingTextBackgroundColor,
             },
           }}
@@ -774,6 +781,8 @@ export function EditorBlockContent({
       selectedId,
       focusedBlockId,
       defaultTextStyle,
+      placeholder,
+      placeholderTextColor,
       editingTextBackgroundColor,
       widgets,
     ],

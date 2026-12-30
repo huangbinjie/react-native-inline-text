@@ -67,6 +67,8 @@
 
 ## 编辑、子文档与历史
 
+`EditorBlockContent` 的 `placeholder` 和 `placeholderTextColor` 仅传给首块的原生文本输入框。输入法组合期间由原生输入框控制提示显隐，不写入内容和撤销历史。多块区域由调用方决定何时提供提示。
+
 `EditorBlockContent` 将 Widget 内的内容投影为子文档。局部更改通过 Widget 所属作用域逐级更新父块，进入根文档历史。`RteText` 封装常用的文本区域，编辑时接入子文档，查看时提供内容投影。相关源码见 [EditorBlockContent](../src/components/molecules/editor/core/EditorBlockContent.tsx)、[RteText](../src/components/molecules/editor/core/text/RteText.tsx)。
 
 宿主回传刚收到的子文档变更时，子文档保留已挂载输入和选区。收到真正的外部正文替换时，才重新解码并同步 native 内容。`RteText` 可由 nodes、JSON、runs 或 HTML 初始化，编辑结果会提供对应的内容投影。

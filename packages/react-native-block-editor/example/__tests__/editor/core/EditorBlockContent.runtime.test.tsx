@@ -52,13 +52,22 @@ function setupPublication(mode: 'projected' | 'canonical') {
       mounts();
       return () => unmounts();
     }, []);
-    return <TextInput testID="child-native-input" value={edit.data.text} />;
+    return (
+      <TextInput
+        testID="child-native-input"
+        value={edit.data.text}
+        placeholder={edit.environment.values.placeholder}
+        placeholderTextColor={edit.environment.values.placeholderTextColor}
+      />
+    );
   }
   function Owner() {
     const { node } = useRteWidget();
     return (
       <EditorBlockContent
         id="publication-content"
+        placeholder="Enter text"
+        placeholderTextColor="#999999"
         nodes={node.children ?? []}
         onChange={(children, options) => {
           publications(children, options);
@@ -140,6 +149,17 @@ function setupPublication(mode: 'projected' | 'canonical') {
     replaceNodes: (nodes: RichTextNode[]) => replaceNodes(nodes),
   };
 }
+
+it('scopes a native placeholder to the first row without publishing content', () => {
+  const view = setupPublication('canonical');
+  expect(view.getByTestId('child-native-input').props.placeholder).toBeUndefined();
+  act(() => view.replaceNodes([{ type: 'paragraph' }, { type: 'paragraph' }]));
+  const [first, second] = view.getAllByTestId('child-native-input');
+  expect(first.props.placeholder).toBe('Enter text');
+  expect(first.props.placeholderTextColor).toBe('#999999');
+  expect(second.props.placeholder).toBeUndefined();
+  expect(view.publications).not.toHaveBeenCalled();
+});
 
 it('retains local inputs when the owner projects a publication back to unchanged props', () => {
   const view = setupPublication('projected');

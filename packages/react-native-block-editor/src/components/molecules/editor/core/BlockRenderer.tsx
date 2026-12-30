@@ -225,6 +225,8 @@ export function BlockRenderer({
       },
       values: {
         defaultTextStyle: widgetHost?.values.defaultTextStyle,
+        placeholder: widgetHost?.values.placeholder,
+        placeholderTextColor: widgetHost?.values.placeholderTextColor,
         editingTextBackgroundColor:
           widgetHost?.values.editingTextBackgroundColor,
       },
@@ -238,6 +240,8 @@ export function BlockRenderer({
       widgetHost?.host.onPaste,
       widgetHost?.host.onStopEditing,
       widgetHost?.values.defaultTextStyle,
+      widgetHost?.values.placeholder,
+      widgetHost?.values.placeholderTextColor,
       widgetHost?.values.editingTextBackgroundColor,
     ],
   );
