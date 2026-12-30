@@ -112,5 +112,10 @@ jobs:
           # Do not silently publish a successful build with an empty cache.
           ccache --print-stats | awk '
             $1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" || $1 == "cache_miss" { calls += $2 }
-            END { if (!calls) { print "::error::No cacheable compiler calls"; exit 1 } }'
-          test -n "$(find "$CCACHE_DIR" -type f -name '*R' -print -quit)"
+            $1 == "files_in_cache" { files = $2 }
+            END {
+              if (!calls || !files) {
+                print "::error::No cacheable calls or stored compiler results"
+                exit 1
+              }
+            }'
