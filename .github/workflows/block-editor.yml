@@ -27,7 +27,6 @@ jobs:
     timeout-minutes: 35
     env:
       BUNDLE_PATH: ${{ github.workspace }}/example-gems
-      USE_CCACHE: '1'
       CCACHE_DIR: ${{ github.workspace }}/example-ccache
       CCACHE_MAXSIZE: 1500M
     steps:
@@ -56,9 +55,9 @@ jobs:
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: example-ccache-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-${{ github.sha }}
+          key: example-ccache-v2-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-${{ github.sha }}
           restore-keys: |
-            example-ccache-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-
+            example-ccache-v2-${{ runner.arch }}-${{ steps.tools.outputs.xcode }}-
       - name: Pack Inline Text from the same checkout
         run: npm pack ./packages/react-native-inline-text --ignore-scripts --pack-destination packages/react-native-block-editor
       - name: Pack Block Editor
@@ -86,13 +85,32 @@ jobs:
         run: |
           bundle install
           bundle exec pod install --project-directory=ios
+      - name: Configure Xcode compiler cache
+        working-directory: packages/react-native-block-editor/example
+        run: |
+          # Xcode compiler tasks may not inherit the job environment. Bind the
+          # cache directory and compiler wrapper explicitly, outside the checkout.
+          cat > "$RUNNER_TEMP/launch-ccache" <<EOF
+          #!/bin/sh
+          export CCACHE_DIR="$CCACHE_DIR"
+          export CCACHE_MAXSIZE="$CCACHE_MAXSIZE"
+          export CCACHE_CONFIGPATH="$PWD/node_modules/react-native/scripts/xcode/ccache.conf"
+          exec "$(command -v ccache)" "\$@"
+          EOF
+          chmod +x "$RUNNER_TEMP/launch-ccache"
+          ccache --zero-stats
       - name: Build the standalone example
         working-directory: packages/react-native-block-editor/example
         run: >-
           xcodebuild -workspace ios/RteExample.xcworkspace -scheme RteExample
           -configuration Release -destination 'generic/platform=iOS Simulator'
-          CCACHE_DIR="$CCACHE_DIR" CCACHE_MAXSIZE="$CCACHE_MAXSIZE"
+          C_COMPILER_LAUNCHER="$RUNNER_TEMP/launch-ccache"
           CODE_SIGNING_ALLOWED=NO build
       - name: Report native cache usage
-        if: always()
-        run: ccache --show-stats
+        run: |
+          ccache --show-stats --verbose | tee -a "$GITHUB_STEP_SUMMARY"
+          # Do not silently publish a successful build with an empty cache.
+          ccache --print-stats | awk '
+            $1 == "direct_cache_hit" || $1 == "preprocessed_cache_hit" || $1 == "cache_miss" { calls += $2 }
+            END { if (!calls) { print "::error::No cacheable compiler calls"; exit 1 } }'
+          test -n "$(find "$CCACHE_DIR" -type f -name '*R' -print -quit)"
