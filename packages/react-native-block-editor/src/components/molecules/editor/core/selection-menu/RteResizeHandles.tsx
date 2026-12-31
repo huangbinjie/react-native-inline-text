@@ -59,19 +59,26 @@ export interface RteResizeHandlesProps {
   direction?: WidgetResizeDirection;
   maxWidth: number;
   minWidth?: number;
+  minHeight?: number;
   siblingWidth?: number;
   onCommit(size: WidgetResizeSize): boolean;
 }
 
 export function RteResizeHandles({
   layout,
-  direction = WIDGET_RESIZE_DIRECTION.BOTH,
+  direction: defaultDirection = WIDGET_RESIZE_DIRECTION.BOTH,
   maxWidth,
-  minWidth = MIN_SIZE,
+  minWidth: defaultMinWidth = MIN_SIZE,
+  minHeight = MIN_SIZE,
   siblingWidth,
   onCommit,
 }: RteResizeHandlesProps) {
-  const { width, height } = layout;
+  const {
+    width,
+    height,
+    handleDirection: direction = defaultDirection,
+    minWidth = defaultMinWidth,
+  } = layout;
   const raiseControls = useSortableDrag()?.raiseControls;
   const frameRef = useAnimatedRef<Animated.View>();
   const handles = useMemo(() => {
@@ -156,6 +163,7 @@ export function RteResizeHandles({
           height={height}
           maxWidth={maxWidth}
           minWidth={Math.min(width, minWidth)}
+          minHeight={Math.min(height, minHeight)}
           maxHeight={maxHeight}
           commit={commit}
         />
@@ -222,6 +230,7 @@ function ResizeHandle({
   height,
   maxWidth,
   minWidth,
+  minHeight,
   maxHeight,
   commit,
 }: {
@@ -232,6 +241,7 @@ function ResizeHandle({
   height: number;
   maxWidth: number;
   minWidth: number;
+  minHeight: number;
   maxHeight: number;
   commit(size: WidgetResizeSize): void;
 }) {
@@ -275,7 +285,6 @@ function ResizeHandle({
     },
     onUpdate: event => {
       'worklet';
-      const minHeight = Math.min(MIN_SIZE, height);
       let nextWidth = width;
       let nextHeight = height;
       if (x) {

@@ -55,6 +55,37 @@ it('commits only on release, scales corners and ignores canceled drags', () => {
   north.onDeactivate?.({ canceled: false } as never);
   expect(commit).toHaveBeenLastCalledWith({ width: 120, height: 100 });
 
+  view.rerender(
+    <RteResizeHandles
+      layout={{ width: 120, height: 80, alignSelf: 'center', minWidth: 60,
+        handleDirection: WIDGET_RESIZE_DIRECTION.HORIZONTAL }}
+      maxWidth={240}
+      minWidth={20}
+      onCommit={commit}
+    />,
+  );
+  expect(screen.getAllByTestId(/^rte-resize-/)).toHaveLength(2);
+  const [right] = pan.mock.calls.at(-1)!;
+  right.onUpdate?.({ translationX: -100, translationY: 50 });
+  right.onDeactivate?.({ canceled: false });
+  expect(commit).toHaveBeenLastCalledWith({ width: 60, height: 80 });
+
+  view.rerender(
+    <RteResizeHandles
+      layout={{ width: 120, height: 80, alignSelf: 'center',
+        handleDirection: WIDGET_RESIZE_DIRECTION.BOTH }}
+      direction={WIDGET_RESIZE_DIRECTION.HORIZONTAL}
+      minHeight={60}
+      maxWidth={240}
+      onCommit={commit}
+    />,
+  );
+  expect(screen.getAllByTestId(/^rte-resize-/)).toHaveLength(8);
+  const [corner] = pan.mock.calls.at(-1)!;
+  corner.onUpdate?.({ translationX: -100, translationY: 0 });
+  corner.onDeactivate?.({ canceled: false });
+  expect(commit).toHaveBeenLastCalledWith({ width: 90, height: 60 });
+
   // Switching to Full container keeps the lower-right handle available for shrinking.
   commit.mockClear();
   view.rerender(

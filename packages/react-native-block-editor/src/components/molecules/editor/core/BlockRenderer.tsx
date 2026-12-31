@@ -5,7 +5,7 @@
  * media block 负责光标导航、选中高亮；text block 直接渲染。
  */
 import { useMemoizedFn } from 'ahooks';
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
@@ -249,6 +249,7 @@ export function BlockRenderer({
       widgetHost?.values.editingTextBackgroundColor,
     ],
   );
+  const [resizeMinHeight, setResizeMinHeight] = useState<number>();
   const widgetContent = useMemo(
     () =>
       WidgetComponent ? (
@@ -257,6 +258,7 @@ export function BlockRenderer({
             mode: 'edit',
             edit: {
               data: block.data,
+              setResizeMinHeight,
               getData,
               updateData,
               remove: () => blockCommands.deleteBlock(block.id),
@@ -416,6 +418,7 @@ export function BlockRenderer({
                 layout: resizeLayout,
                 direction: resize.direction,
                 minWidth: resize.minWidth,
+                minHeight: resizeMinHeight,
                 maxWidth: menuContentWidth,
                 siblingWidth: flowSlot?.sibling?.width,
                 onCommit: size =>

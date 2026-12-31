@@ -37,6 +37,8 @@ export interface RteWidgetContextValue<
     flowSlot?: FlowSlot;
     remove?: () => void;
     requestSelect?: () => void;
+    /** Content-dependent height floor in points. Clear when no longer measured. */
+    setResizeMinHeight?: (height: number | undefined) => void;
   };
   view?: RichTextRenderContext;
   depth: number;
