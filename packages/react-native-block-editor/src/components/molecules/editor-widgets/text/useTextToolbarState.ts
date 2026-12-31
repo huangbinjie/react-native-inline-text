@@ -29,7 +29,6 @@ import {
   splitRunsAroundRange,
 } from "../../editor/core/text/text-runs";
 import type {
-  EditorTextAlign,
   EditorTextStyle,
 } from "../../editor/edit/types";
 import {
@@ -144,17 +143,6 @@ export function useTextToolbarState({
   const selectedStyle: EditorTextStyle | null = (() => {
     if (!focusedData) return null;
 
-    // enriched 对齐（null selection 和 range selection 共用）
-    const resolveAlign = () => {
-      if (focusedEnrichedState) {
-        const ea: string = focusedEnrichedState.alignment ?? '';
-        if (ea === 'left' || ea === 'center' || ea === 'right') {
-          return ea as EditorTextAlign;
-        }
-      }
-      return focusedData.style.align;
-    };
-
     // null selection（mount 时 native 尚未触发选区事件）：
     // 优先用 enriched state；无 enriched 时从 runs 推导 BIUS（而非用 block
     // style，因为 block style 不含 run 级别的 italic/bold 等格式）。
@@ -162,7 +150,6 @@ export function useTextToolbarState({
       if (focusedEnrichedState) {
         return {
           ...focusedData.style,
-          align: resolveAlign(),
           bold: focusedEnrichedState.bold?.isActive ?? focusedData.style.bold,
           italic:
             focusedEnrichedState.italic?.isActive ?? focusedData.style.italic,
@@ -185,7 +172,6 @@ export function useTextToolbarState({
       const firstRun = focusedData.runs?.[0]?.style;
       return {
         ...focusedData.style,
-        align: resolveAlign(),
         bold: firstRun?.bold ?? focusedData.style.bold,
         italic: firstRun?.italic ?? focusedData.style.italic,
         strikethrough:
@@ -207,7 +193,8 @@ export function useTextToolbarState({
       // range：runs 可能因 SUPPRESSED onChangeHtml 过期，enriched 是最新值。
       return {
         ...runsStyle,
-        align: resolveAlign(),
+        // 对齐命令不会移动选区，选区快照可能仍保留上一次的对齐值。
+        align: focusedData.style.align,
         bold: focusedEnrichedState.bold?.isActive ?? runsStyle.bold,
         italic: focusedEnrichedState.italic?.isActive ?? runsStyle.italic,
         strikethrough:
