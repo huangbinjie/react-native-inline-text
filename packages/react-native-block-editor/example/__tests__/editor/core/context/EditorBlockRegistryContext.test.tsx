@@ -13,6 +13,8 @@ import {
   useIsRegionFocused,
 } from 'react-native-block-editor/editor/core/context/EditorBlockRegistryContext';
 
+import { WidgetRuntimeContextImpl } from '@rte-test/core/runtime/WidgetRuntimeContext';
+import { useBlockKeyboardReceiver } from '@rte-test/core/runtime/useBlockKeyboardReceiver';
 import { act, render } from '@test-harness/rteRender';
 
 function RegistryHarness({
@@ -290,4 +292,25 @@ describe('EditorBlockRegistryProvider', () => {
     expect(registry!.focusedId).toBeNull();
     expect(registry!.nativeSyncing).toBe(false);
   });
+});
+
+it('attaches a fresh keyboard receiver when the parent runtime changes', () => {
+  function Receiver({ parent }: { parent: WidgetRuntimeContextImpl }) {
+    useBlockKeyboardReceiver('receiver', parent, React.useRef(null), jest.fn(), () => null, jest.fn());
+    return null;
+  }
+  const first = new WidgetRuntimeContextImpl('block', 'custom');
+  const second = new WidgetRuntimeContextImpl('block', 'custom');
+  const tree = (parent: WidgetRuntimeContextImpl) => (
+    <EditorBlockRegistryProvider>
+      <Receiver parent={parent} />
+    </EditorBlockRegistryProvider>
+  );
+  const view = render(tree(first));
+  expect(first.containsRegion('receiver')).toBe(true);
+  view.rerender(tree(second));
+  expect(first.containsRegion('receiver')).toBe(false);
+  expect(second.containsRegion('receiver')).toBe(true);
+  view.unmount();
+  expect(second.containsRegion('receiver')).toBe(false);
 });

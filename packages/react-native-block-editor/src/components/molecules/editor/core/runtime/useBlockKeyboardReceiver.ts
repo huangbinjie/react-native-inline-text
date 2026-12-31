@@ -33,18 +33,15 @@ export function useBlockKeyboardReceiver(
   ) => void,
 ) {
   const { register, unregister, setFocusedId } = useBlockRegistryActions();
-  const runtime = useMemo(
-    () => new WidgetRuntimeContextImpl(id, 'block-input'),
-    [id],
-  );
   useLayoutEffect(() => {
+    const runtime = new WidgetRuntimeContextImpl(id, 'block-input');
     runtime.createRegion(id, []);
     const detach = parent.attachChildRuntime(runtime);
     return () => {
       detach();
       runtime.dispose();
     };
-  }, [parent, runtime, id]);
+  }, [parent, id]);
   const focus = useMemoizedFn(() => {
     setFocusedId(id);
     input.current?.focus();
