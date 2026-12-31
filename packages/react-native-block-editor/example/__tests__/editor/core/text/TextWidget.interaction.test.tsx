@@ -1,3 +1,4 @@
+import { useTextToolbarState } from 'react-native-block-editor/controls';
 import type { EditorCommandsContextValue } from 'react-native-block-editor/editor/core/context/EditorCommandsContext';
 import React, { useEffect } from 'react';
 import {
@@ -788,6 +789,11 @@ describe('TextWidget WYSIWYG entry interaction', () => {
   );
 
   it('persists nested alignment through the host document callback', async () => {
+    let toolbarAlign: string | undefined;
+    function ToolbarProbe() {
+      toolbarAlign = useTextToolbarState({ mode: 'inline' }).selectedStyle?.align;
+      return null;
+    }
     const reportedAlignments: string[] = [];
     const commands: EditorCommandsContextValue = {
       blocks: [],
@@ -811,6 +817,7 @@ describe('TextWidget WYSIWYG entry interaction', () => {
       <EditorBlockRegistryProvider>
         <RegistryProbe onReady={nextRegistry => (registry.current = nextRegistry)} />
         <EditorCommandsProvider value={commands}>
+          <ToolbarProbe />
           <TextWidgetInput
             blockId="nested-1"
             initialData={{
@@ -835,10 +842,23 @@ describe('TextWidget WYSIWYG entry interaction', () => {
       expect(region?.commands.moveBlock).toBeUndefined();
     });
 
+    act(() => registry.current?.setFocusedId('nested-1'));
+    const off = { isActive: false, isBlocking: false, isConflicting: false };
+    act(() => {
+      latestEnrichedInputProps?.onChangeSelection?.({ start: 2, end: 2 });
+      latestEnrichedInputProps?.onChangeState?.({
+        alignment: 'left', bold: off, italic: off, underline: off,
+        strikeThrough: off, subscript: off, superscript: off, link: off,
+      });
+    });
+    expect(toolbarAlign).toBe('left');
+
     act(() => {
       registry.current?.getRegion('nested-1')?.setTextAlignment?.('right');
     });
 
+    // Alignment must update without another selection event.
+    expect(toolbarAlign).toBe('right');
     expect(reportedAlignments.at(-1)).toBe('right');
     expect(mockNativeMethods.setTextAlignment).toHaveBeenCalledWith('right');
   });
