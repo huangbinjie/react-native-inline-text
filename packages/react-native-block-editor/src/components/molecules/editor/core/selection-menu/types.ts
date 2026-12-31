@@ -56,6 +56,9 @@ export type WidgetResizeValues = Record<
 >;
 
 export interface WidgetResizeLayout extends WidgetResizeSize {
+  /** Per-frame constraints override the static widget defaults. */
+  handleDirection?: WidgetResizeDirection;
+  minWidth?: number;
   alignSelf: 'flex-start' | 'center' | 'flex-end';
 }
 
